@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planet Shaper · 星球塑造</title>
-<meta name="claude:search" content="一个网页星球地形塑造游戏：在可旋转的 3D 星球上用陆地、高山、河流、平原、下沉和上色笔刷雕刻并涂色地形，可开关云层，还能飞到地面附近低空观察。拖动涂抹抬升山脉、刻出蓝色河道、压平大地或沉降成海，可调星球半径（从矮行星到超级地球）、笔刷大小和力度并撤销，支持中英文切换，以及写实与可爱卡通两种画风一键切换。A planet terrain sculpting sandbox in Chinese and English.深色太空背景，星球带大气辉光和半透明海洋，类似上帝模拟或地形编辑器沙盒。">
+<meta name="claude:search" content="一个网页星球地形塑造游戏：在可旋转的 3D 星球上用陆地、高山、河流、平原、下沉、上色和橡皮笔刷雕刻并涂色地形，可开关云层，还能飞到地面附近低空观察。拖动涂抹抬升山脉、刻出蓝色河道、压平大地或沉降成海，可调星球半径（从矮行星到超级地球）、笔刷大小和力度并撤销，支持中英文切换，以及写实与可爱卡通两种画风一键切换。A planet terrain sculpting sandbox in Chinese and English.深色太空背景，星球带大气辉光和半透明海洋，类似上帝模拟或地形编辑器沙盒。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=Fredoka:wght@600&family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .ibtn{appearance:none;padding:0;width:48px;height:48px;border-radius:14px;background:var(--glass);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(12px)}
 .ibtn:hover{background:rgba(255,255,255,.12)}.ibtn:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
 .ibtn:disabled{opacity:.35;cursor:default}.ibtn.on{border-color:var(--sea);color:var(--sea)}
-.pill{position:fixed;left:50%;bottom:108px;transform:translateX(-50%);z-index:5;display:none;min-height:44px;padding:0 20px;border-radius:999px;background:var(--glass);border:1px solid var(--sea);color:var(--ink);font:600 14px "Noto Sans SC",sans-serif;cursor:pointer;backdrop-filter:blur(12px);white-space:nowrap}
+.pillrow{position:fixed;left:50%;bottom:108px;transform:translateX(-50%);z-index:5;display:flex;gap:8px;align-items:center}
+.turn{display:none;border-radius:50%}body.dropped.turnview .turn{display:grid}
+.pill{display:none;min-height:44px;padding:0 20px;border-radius:999px;background:var(--glass);border:1px solid var(--sea);color:var(--ink);font:600 14px "Noto Sans SC",sans-serif;cursor:pointer;backdrop-filter:blur(12px);white-space:nowrap}
 .pill.show{display:block}#lang2{display:none}
 #pbtn .gear{display:none}body.pclosed #pbtn .gear{display:block}body.pclosed #pbtn .x{display:none}
 body.pclosed .panel{display:none}
@@ -71,11 +73,11 @@ body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
 .err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px}
 @media(max-width:760px){
  h1{font-size:26px}.top{top:12px;left:14px}.top .lang{display:none}#lang2{display:block;grid-column:1/-1}
- .tr{top:12px;right:10px;gap:6px}.ibtn{width:42px;height:42px}.pill{bottom:88px}.stat{padding:4px 9px}.stat strong{font-size:15px}
+ .tr{top:12px;right:10px;gap:6px}.ibtn{width:42px;height:42px}.pillrow{bottom:84px}.stat{padding:4px 9px}.stat strong{font-size:15px}
  .panel{top:auto;right:10px;left:10px;bottom:112px;width:auto;padding:10px 12px;gap:8px;grid-template-columns:1fr 1fr}
  .panel .row,.panel .wide,.panel .seg,.panel .paint{grid-column:1/-1}.sv{height:90px}.panel{max-height:min(58dvh,calc(100dvh - 200px));overflow-y:auto}.hint{display:none}
  .dock{bottom:10px;left:8px;right:8px;transform:none;gap:2px;padding:5px}
- .tool{width:auto;flex:1 1 0;padding:0 1px;min-height:60px;font-size:11px}.tool svg{width:24px;height:24px}.tool kbd{display:none}
+ .tool{width:auto;flex:1 1 0;padding:0;min-height:58px;font-size:10px}.tool svg{width:22px;height:22px}.tool kbd{display:none}
 }
 </style>
 </head>
@@ -101,7 +103,7 @@ body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
  <svg class="x" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
 </button>
 </div>
-<button class="pill" id="pill"></button>
+<div class="pillrow" id="pillrow"><button class="ibtn turn" id="turnL" aria-label="Turn left" title="Turn left"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button><button class="pill" id="pill"></button><button class="ibtn turn" id="turnR" aria-label="Turn right" title="Turn right"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button></div>
 <aside class="panel" id="panel">
  <div class="seg"><button class="btn" id="stReal" data-i="sReal">Realistic</button><button class="btn" id="stCute" data-i="sCute">Cute</button></div>
  <label class="wide">
@@ -128,7 +130,7 @@ body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
   <button class="btn half" id="ocean" data-i="ocean">海洋星球</button>
   <button class="btn" id="lang2">EN</button>
  </div>
- <p class="hint" data-i="hint">在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放 · 手机：单指涂抹，双指旋转缩放<br>快捷键 1–7 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转</p>
+ <p class="hint" data-i="hint">在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放 · 手机：单指涂抹，双指旋转缩放<br>快捷键 1–8 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转</p>
 </aside>
 
 <nav class="dock" id="dock">
@@ -144,7 +146,9 @@ body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h7l3 10h6l3-10h7"/><path d="M16 3v11m-4-4 4 4 4-4"/></svg><span data-i="t4">下沉</span></button>
  <button class="tool" data-t="paint" aria-pressed="false"><kbd>6</kbd>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 5 15 17"/><path d="M14 18c-3-1-6 1-6 4 0 2-1 4-4 5 5 1 11 0 12-4 1-2 0-4-2-5Z"/></svg><span data-i="t6">上色</span></button>
- <button class="tool" data-t="view" aria-pressed="false"><kbd>7</kbd>
+ <button class="tool" data-t="erase" aria-pressed="false"><kbd>7</kbd>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 26-7-7a2 2 0 0 1 0-3L17 5a2 2 0 0 1 3 0l7 7a2 2 0 0 1 0 3L16 26Z"/><path d="m10 12 10 10"/><path d="M13 26h14"/></svg><span data-i="t7">橡皮</span></button>
+ <button class="tool" data-t="view" aria-pressed="false"><kbd>8</kbd>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="4" ry="10"/><path d="M6 16h20"/></svg><span data-i="t5">旋转</span></button>
 </nav>
 
@@ -153,7 +157,7 @@ body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
-const N = 128, VPF = (N + 1) * (N + 1), V = 6 * VPF;
+const N = matchMedia('(pointer: coarse)').matches ? 128 : 192, VPF = (N + 1) * (N + 1), V = 6 * VPF;
 let SCALE = 0.08, radius = 6371, ps = 1;
 const FACES = [
   [[1,0,0],[0,0,-1],[0,1,0]], [[-1,0,0],[0,0,1],[0,1,0]],
@@ -164,6 +168,7 @@ const D = new Float32Array(V * 3), H = new Float32Array(V), W = new Float32Array
 const R = new Float32Array(V), J = new Float32Array(V);
 const P = new Float32Array(V * 3), A = new Float32Array(V), Hs = new Float32Array(V), Tm = new Float32Array(V);
 let HD = H;
+const G = new Float32Array(V);
 const pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), aT = new Float32Array(V * 4), aNv = new Float32Array(V * 2);
 let nDirty = true;
 const idx = new Uint32Array(6 * N * N * 6);
@@ -171,13 +176,13 @@ const $ = id => document.getElementById(id);
 var dropReady = false;
 const I18N = {
   zh: { title: '星球塑造', cur: '当前星球', land: '陆地', peak: '最高峰', river: '河流', rad: '星球半径', bsize: '笔刷大小', str: '力度',
-    undo: '撤销', spin: '自转', rand: '随机星球', ocean: '海洋星球', t0: '陆地', flyHint: '点星球上的一个地方飞过去 · 点这里取消', back: '↑ 返回太空', t1: '高山', t2: '河流', t3: '平原', t4: '下沉', t5: '旋转', t6: '上色', sReal: '写实', sCute: '可爱', clouds: '云朵', color: '颜色（× 是橡皮）',
-    hint: '在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放 · 手机：单指涂抹，双指旋转缩放<br>快捷键 1–7 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转 · 定位按钮：飞到地面附近看看',
+    undo: '撤销', spin: '自转', rand: '随机星球', ocean: '海洋星球', t0: '陆地', flyHint: '点星球上的一个地方飞过去 · 点这里取消', back: '↑ 返回太空', t1: '高山', t2: '河流', t3: '平原', t4: '下沉', t5: '旋转', t6: '上色', t7: '橡皮', sReal: '写实', sCute: '可爱', clouds: '云朵', color: '颜色（× 是橡皮）',
+    hint: '在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放 · 手机：单指涂抹，双指旋转缩放<br>快捷键 1–8 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转 · 定位按钮：飞到地面附近看看 · 橡皮：擦掉上一笔的一部分',
     km: '公里', m: '米', none: '无', kinds: ['矮行星', '卫星级', '类火星', '类地行星', '超级地球'], other: 'EN',
     err: '你的浏览器不支持 WebGL，无法显示 3D 星球。', syl: ['卡', '洛', '维', '塔', '瑞', '诺', '赛', '恩', '亚', '兰', '弥', '索'], sep: '' },
   en: { title: 'Planet Shaper', cur: 'Planet', land: 'Land', peak: 'Highest peak', river: 'Rivers', rad: 'Planet radius', bsize: 'Brush size', str: 'Strength',
-    undo: 'Undo', spin: 'Spin', rand: 'Random', ocean: 'Ocean world', t0: 'Land', flyHint: 'Tap a spot on the planet to fly there · tap here to cancel', back: '↑ Back to orbit', t1: 'Mountain', t2: 'River', t3: 'Flatten', t4: 'Sink', t5: 'Rotate', t6: 'Paint', sReal: 'Realistic', sCute: 'Cute', clouds: 'Clouds', color: 'Color (× erases)',
-    hint: 'Drag on the planet to paint · Right-drag or drag in space to rotate · Scroll to zoom · Phone: one finger draws, two fingers turn and zoom<br>Keys 1–7 pick a brush · [ ] size · ⌘/Ctrl+Z undo · Hold Space to rotate · Pin button: fly down to a spot',
+    undo: 'Undo', spin: 'Spin', rand: 'Random', ocean: 'Ocean world', t0: 'Land', flyHint: 'Tap a spot on the planet to fly there · tap here to cancel', back: '↑ Back to orbit', t1: 'Mountain', t2: 'River', t3: 'Flatten', t4: 'Sink', t5: 'Rotate', t6: 'Paint', t7: 'Erase', sReal: 'Realistic', sCute: 'Cute', clouds: 'Clouds', color: 'Color (× erases)',
+    hint: 'Drag on the planet to paint · Right-drag or drag in space to rotate · Scroll to zoom · Phone: one finger draws, two fingers turn and zoom<br>Keys 1–8 pick a brush · [ ] size · ⌘/Ctrl+Z undo · Hold Space to rotate · Pin button: fly down to a spot · Erase: brush away part of your last stroke',
     km: 'km', m: 'm', none: 'none', kinds: ['Dwarf planet', 'Moon-sized', 'Mars-like', 'Earth-like', 'Super-Earth'], other: '中文',
     err: 'Your browser does not support WebGL, so the 3D planet cannot be shown.', syl: ['Ka', 'lo', 'vi', 'ta', 'ri', 'no', 'se', 'en', 'ya', 'ran', 'mi', 'so'], sep: '' }
 };
@@ -297,7 +302,7 @@ function heightAt(x, y, z) {
   const fi = (Math.atan(a) * 4 / Math.PI + 1) / 2 * N, fj = (Math.atan(b) * 4 / Math.PI + 1) / 2 * N;
   const i0 = Math.min(N - 1, Math.max(0, Math.floor(fi))), j0 = Math.min(N - 1, Math.max(0, Math.floor(fj)));
   const tx = fi - i0, ty = fj - j0, base = best * VPF + j0 * (N + 1) + i0;
-  return (HD[base] * (1 - tx) + HD[base + 1] * tx) * (1 - ty) + (HD[base + N + 1] * (1 - tx) + HD[base + N + 2] * tx) * ty;
+  return (G[base] * (1 - tx) + G[base + 1] * tx) * (1 - ty) + (G[base + N + 1] * (1 - tx) + G[base + N + 2] * tx) * ty;
 }
 
 // ---------- three.js scene ----------
@@ -349,7 +354,7 @@ vec3 terrain(vec3 P){
   c=mix(c,GRASS,aa(0.03,h));c=mix(c,FOREST,aa(0.2,h));c=mix(c,mix(ROCK,DARK,0.25),aa(0.48,h));c=mix(c,SNOW,aa(0.78,h));
   c=mix(c,RIVER,aa(0.3,W)*aa(-0.08,h));c=mix(c,P,aa(0.3,A));
  }else{
-  float fn=vn(vLoc*90.0)*0.5+vn(vLoc*260.0)*0.3+vn(vLoc*700.0)*0.2,d=(fn-0.5);
+  float px=length(fwidth(vLoc));float fn=vn(vLoc*90.0)*0.5+mix(0.5,vn(vLoc*260.0),clamp(1.0-px*780.0,0.0,1.0))*0.3+mix(0.5,vn(vLoc*700.0),clamp(1.0-px*2100.0,0.0,1.0))*0.2,d=(fn-0.5);
   vec3 un=mix(SHELF,DEEP,sqrt(clamp(-h/0.7,0.0,1.0)));
   vec3 l=mix(GRASS,FOREST,smoothstep(0.04,0.3,h+(J-0.5)*0.15+d*0.12));
   l=mix(l,mix(ROCK,DARK,R),max(smoothstep(0.3,0.7,h+d*0.1),smoothstep(0.05,0.16,sl+d*0.05)));
@@ -361,13 +366,20 @@ vec3 terrain(vec3 P){
   c*=0.8+J*0.12+fn*0.28;
  }
  return c;}
-` + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb=terrain(vColor);');
+` + sh.fragmentShader
+      .replace('#include <color_fragment>', 'diffuseColor.rgb=terrain(vColor);')
+      .replace('void main() {', `float dh(){float px=length(fwidth(vLoc));
+ return vn(vLoc*70.0)*clamp(1.0-px*210.0,0.0,1.0)+vn(vLoc*230.0)*clamp(1.0-px*690.0,0.0,1.0)*0.4+vn(vLoc*650.0)*clamp(1.0-px*1950.0,0.0,1.0)*0.15;}
+vec3 bumpN(vec3 N,float hg){vec3 sp=-vViewPosition,dx=dFdx(sp),dy=dFdy(sp);float hx=dFdx(hg),hy=dFdy(hg);
+ vec3 r1=cross(dy,N),r2=cross(N,dx);float det=dot(dx,r1);vec3 g=sign(det)*(hx*r1+hy*r2);return normalize(abs(det)*N-g);}
+void main() {`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif(uCute<0.5&&vT.x>0.0){normal=bumpN(normal,dh()*0.0065*(0.35+clamp(vT.x,0.0,1.5)));}');
   };
 }
 terrainShader(stdMat); terrainShader(toonMat);
 const land = new THREE.Mesh(geo, stdMat); planet.add(land);
 
-const water = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96),
+const water = new THREE.Mesh(new THREE.SphereGeometry(1, 192, 128),
   new THREE.MeshPhongMaterial({ color: 0x1d6fc0, transparent: true, opacity: 0.74, shininess: 90, specular: 0x9cc4ff }));
 planet.add(water);
 
@@ -471,7 +483,12 @@ function rebuild() {
   const cute = style === 'cute';
   if (cute) smoothH();
   HD = cute ? Hs : H;
-  for (let i = 0; i < V; i++) { const r = 1 + HD[i] * SCALE, k = i * 3; pos[k] = D[k] * r; pos[k+1] = D[k+1] * r; pos[k+2] = D[k+2] * r; }
+  // lowlands are pressed into flat plains; mountains above ~0.5 keep their full height
+  for (let i = 0; i < V; i++) {
+    const e = HD[i], g = e > 0 ? (e < 0.5 ? Math.max(e * ss(0, 0.5, e), Math.min(e, 0.025)) : e) : e;
+    G[i] = g;
+    const r = 1 + g * SCALE, k = i * 3; pos[k] = D[k] * r; pos[k+1] = D[k+1] * r; pos[k+2] = D[k+2] * r;
+  }
   nor.fill(0);
   for (let t = 0; t < idx.length; t += 3) {
     const a = idx[t] * 3, b = idx[t+1] * 3, c = idx[t+2] * 3;
@@ -500,9 +517,12 @@ const redoStack = [];
 const snapState = () => [H.slice(), W.slice(), A.slice(), P.slice()];
 const loadState = s => { H.set(s[0]); W.set(s[1]); A.set(s[2]); P.set(s[3]); dirty = statsDirty = true; };
 function syncUndo() { $('undo').disabled = !undoStack.length; $('redo').disabled = !redoStack.length; }
-function pushUndo() { undoStack.push(snapState()); if (undoStack.length > 20) undoStack.shift(); redoStack.length = 0; syncUndo(); }
-function undo(silent) { const s = undoStack.pop(); if (!s) return; if (silent !== true) redoStack.push(snapState()); loadState(s); syncUndo(); }
-function redo() { const s = redoStack.pop(); if (!s) return; undoStack.push(snapState()); loadState(s); syncUndo(); }
+function pushUndo(er) { undoStack.push([...snapState(), !!er]); if (undoStack.length > 20) undoStack.shift(); redoStack.length = 0; syncUndo(); }
+function undo(silent) { const s = undoStack.pop(); if (!s) return; if (silent !== true) redoStack.push([...snapState(), s[4]]); loadState(s); syncUndo(); }
+function redo() { const s = redoStack.pop(); if (!s) return; undoStack.push([...snapState(), s[4]]); loadState(s); syncUndo(); }
+// the eraser rolls part of the last real (non-eraser) stroke back to how it was before that stroke
+let eraseBase = null;
+function findEraseBase() { for (let j = undoStack.length - 2; j >= 0; j--) if (!undoStack[j][4]) return undoStack[j]; return null; }
 
 function stamp(cx, cy, cz, amt) {
   const r = tool === 'river' ? size * 0.42 : size, r2 = r * r;
@@ -540,6 +560,11 @@ function stamp(cx, cy, cz, amt) {
         const g = Math.min(1, f * 1.6) * k;
         H[i] = Math.max(-1.2, H[i] - 0.13 * g * (1 - W[i]));
         W[i] = Math.min(1, W[i] + g);
+      } else if (tool === 'erase') {
+        if (!eraseBase) return;
+        const g = Math.min(1, f * 1.6) * amt, c = i * 3, [bH, bW, bA, bP] = eraseBase;
+        H[i] += (bH[i] - H[i]) * g; W[i] += (bW[i] - W[i]) * g; A[i] += (bA[i] - A[i]) * g;
+        P[c] += (bP[c] - P[c]) * g; P[c+1] += (bP[c+1] - P[c+1]) * g; P[c+2] += (bP[c+2] - P[c+2]) * g;
       } else if (tool === 'paint') {
         const g = Math.min(1, f * 1.6) * amt, c = i * 3;
         if (erase) { A[i] = Math.max(0, A[i] - g); continue; }
@@ -562,7 +587,7 @@ function paint(a, b, dt) {
   const n = Math.min(24, Math.max(1, Math.ceil(ch / (size * (tool === 'river' ? 0.15 : 0.3)))));
   for (let s = 1; s <= n; s++) {
     const t = s / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t, l = Math.hypot(x, y, z);
-    stamp(x / l, y / l, z / l, tool === 'paint' ? (0.3 + 0.6 * str) * (moved ? 1 : 0.12) : str * dt / n);
+    stamp(x / l, y / l, z / l, tool === 'paint' || tool === 'erase' ? (0.3 + 0.6 * str) * (moved ? 1 : 0.12) : str * dt / n);
     if (tool === 'land' || tool === 'mountain' || tool === 'sink') if (!moved) break;
   }
 }
@@ -598,17 +623,21 @@ function showRing(p) {
   ring.quaternion.setFromUnitVectors(Z, v);
   ring.scale.setScalar(tool === 'river' ? size * 0.42 : size);
   if (tool === 'paint' && !erase) ring.material.color.setRGB(...pcol);
-  else ring.material.color.setHex(tool === 'river' ? 0x7cc4ff : erase && tool === 'paint' ? 0xffffff : style === 'cute' ? 0xff8fc7 : 0xff7a59);
+  else ring.material.color.setHex(tool === 'river' ? 0x7cc4ff : (erase && tool === 'paint') || tool === 'erase' ? 0xffffff : style === 'cute' ? 0xff8fc7 : 0xff7a59);
 }
 
 // ---------- input ----------
 const cv = $('cv'), pts = new Map();
-let mode = null, last = null, cur = null, hover = null, lx = 0, ly = 0, pinchD = 0, spaceDown = false, spin = false, idleT = 0;
+let pinchA = 0, mode = null, last = null, cur = null, hover = null, lx = 0, ly = 0, pinchD = 0, spaceDown = false, spin = false, idleT = 0;
 let orbitZ = 3.6, drop = 0, dropD = 0.32, dropR = 1, flyPick = false, anim = null;
-const TILT = 0.85, look = new THREE.Vector3(), tmpP = new THREE.Vector3(), tmpL = new THREE.Vector3(), ZW = new THREE.Vector3(0, 0, 1);
+// view turning while dropped in: switched off for now (set to true to bring it back)
+const TURN_VIEW = false;
+let tilt = 0.85, yaw = 0, yawTo = null;
+const look = new THREE.Vector3(), tmpP = new THREE.Vector3(), tmpL = new THREE.Vector3(), ZW = new THREE.Vector3(0, 0, 1);
 const camZ = z => { orbitZ = Math.max(ps * 1.55, Math.min(14, z)); };
 function zoomBy(f) { if (anim) return; if (drop) dropD = Math.max(0.05, Math.min(0.7, dropD * f)); else camZ(orbitZ * f); }
-const dropPose = (p, l) => { l.set(0, 0, dropR); p.set(0, -Math.sin(TILT) * dropD, dropR + Math.cos(TILT) * dropD); };
+const dropPose = (p, l) => { const st = Math.sin(tilt) * dropD; l.set(0, 0, dropR); p.set(st * Math.sin(yaw), -st * Math.cos(yaw), dropR + Math.cos(tilt) * dropD); };
+const UPO = new THREE.Vector3(0, 1, 0);
 const orbitPose = (p, l) => { l.set(0, 0, 0); p.set(0, 0, orbitZ); };
 function flyTo(pt) {
   const pw = new THREE.Vector3(pt[0], pt[1], pt[2]).applyQuaternion(planet.quaternion);
@@ -627,14 +656,18 @@ function updateCam(dt) {
     const want = (1 + Math.max(0, heightAt(lp.x, lp.y, lp.z)) * SCALE) * ps;
     if (!anim) dropR += (want - dropR) * Math.min(1, dt * 4);
   }
+  if (yawTo !== null) { const dY = yawTo - yaw; yaw += dY * Math.min(1, dt * 8); if (Math.abs(dY) < 0.002) { yaw = yawTo; yawTo = null; } }
+  let upMix = drop ? 1 : 0;
   if (anim) {
     anim.t = Math.min(1, anim.t + dt / (reduce ? 0.05 : 1.3));
     const t = anim.t, e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
     (anim.into ? dropPose : orbitPose)(tmpP, tmpL);
     planet.quaternion.copy(anim.q0).slerp(anim.q1, e);
     camera.position.lerpVectors(anim.p0, tmpP, e); look.lerpVectors(anim.l0, tmpL, e);
-    if (t >= 1) anim = null;
+    upMix = anim.into ? e : 1 - e;
+    if (t >= 1) { anim = null; if (!drop) yaw = 0; }
   } else (drop ? dropPose : orbitPose)(camera.position, look);
+  camera.up.copy(UPO).lerp(ZW, upMix).normalize();
   camera.lookAt(look);
 }
 function setDropUI() {
@@ -642,6 +675,7 @@ function setDropUI() {
   $('fly').classList.toggle('on', !!drop || flyPick);
   pill.classList.toggle('show', !!drop || flyPick);
   pill.textContent = drop ? t.back : t.flyHint;
+  document.body.classList.toggle('dropped', !!drop); document.body.classList.toggle('turnview', TURN_VIEW);
   atmo.visible = !drop;
   updateClouds();
   if (flyPick || drop) ring.visible = false;
@@ -651,7 +685,12 @@ function rotateBy(dx, dy) {
   const len = Math.hypot(dx, dy); if (!len) return;
   const rS = drop ? dropR : ps, dist = drop ? dropD : Math.max(0.3, orbitZ - ps * 0.5);
   const rpx = Math.max(60, innerHeight / 2 / Math.tan(20 * Math.PI / 180) * rS / dist);
-  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dy / len, dx / len, 0), len / rpx);
+  let ax = dy / len, ay = dx / len;
+  if (drop) { // screen right/down mapped through the current heading
+    const mx = (dx * Math.cos(yaw) + dy * Math.sin(yaw)) / len, my = (dx * Math.sin(yaw) - dy * Math.cos(yaw)) / len;
+    ax = -my; ay = mx;
+  }
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(ax, ay, 0), len / rpx);
   planet.quaternion.premultiply(q);
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -673,7 +712,7 @@ cv.addEventListener('pointerdown', e => {
   if (pts.size === 2) {
     if (mode === 'paint') undo(true);
     mode = 'pinch'; const [a, b] = [...pts.values()];
-    pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); lx = (a[0] + b[0]) / 2; ly = (a[1] + b[1]) / 2;
+    pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); pinchA = Math.atan2(b[1] - a[1], b[0] - a[0]); lx = (a[0] + b[0]) / 2; ly = (a[1] + b[1]) / 2;
     ring.visible = false; return;
   }
   if (pts.size > 2) return;
@@ -681,17 +720,23 @@ cv.addEventListener('pointerdown', e => {
   if (anim) { mode = null; return; }
   const hit = pick(lx, ly);
   if (flyPick) { mode = null; if (hit) flyTo(hit); else { flyPick = false; setDropUI(); } return; }
-  if (e.button === 2 || tool === 'view' || spaceDown || !hit) { mode = 'rotate'; cv.style.cursor = 'grabbing'; }
-  else { mode = 'paint'; pushUndo(); H0 = undoStack[undoStack.length - 1][0]; last = cur = hit; paint(hit, hit, 1 / 60); }
+  if (TURN_VIEW && drop && e.button === 2) { mode = 'turn'; yawTo = null; cv.style.cursor = 'grabbing'; }
+  else if (e.button === 2 || tool === 'view' || spaceDown || !hit) { mode = 'rotate'; cv.style.cursor = 'grabbing'; }
+  else { mode = 'paint'; pushUndo(tool === 'erase'); H0 = undoStack[undoStack.length - 1][0]; eraseBase = tool === 'erase' ? findEraseBase() : null; last = cur = hit; paint(hit, hit, 1 / 60); }
 });
 cv.addEventListener('pointermove', e => {
   if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (mode === 'pinch' && pts.size === 2) {
     const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
     if (pinchD) zoomBy(pinchD / d); pinchD = d;
+    if (TURN_VIEW && drop) { const an = Math.atan2(b[1] - a[1], b[0] - a[0]); let da = an - pinchA; da = Math.atan2(Math.sin(da), Math.cos(da)); yaw -= da; yawTo = null; pinchA = an; }
     rotateBy(mx - lx, my - ly); lx = mx; ly = my; return;
   }
   if (mode === 'rotate') { rotateBy(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; return; }
+  if (mode === 'turn') {
+    yaw -= (e.clientX - lx) * 0.006; tilt = Math.max(0.15, Math.min(1.3, tilt - (e.clientY - ly) * 0.004));
+    lx = e.clientX; ly = e.clientY; return;
+  }
   hover = pick(e.clientX, e.clientY);
   if (mode === 'paint' && hover) cur = hover;
   showRing(hover);
@@ -724,6 +769,8 @@ let cloudsOn = true;
 function updateClouds() { wisps.visible = cloudsOn && !drop && style === 'real'; puffs.visible = cloudsOn && !drop && style === 'cute'; $('cloud').classList.toggle('on', cloudsOn); $('cloud').setAttribute('aria-pressed', cloudsOn); }
 $('cloud').addEventListener('click', () => { cloudsOn = !cloudsOn; updateClouds(); });
 $('fly').addEventListener('click', () => { if (anim) return; if (drop) flyOut(); else { flyPick = !flyPick; setDropUI(); } });
+$('turnL').addEventListener('click', () => { yawTo = (yawTo ?? yaw) + Math.PI / 4; });
+$('turnR').addEventListener('click', () => { yawTo = (yawTo ?? yaw) - Math.PI / 4; });
 $('pill').addEventListener('click', () => { if (anim) return; if (drop) flyOut(); else { flyPick = false; setDropUI(); } });
 function setStyle(s) {
   style = s;
@@ -816,7 +863,7 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && (e.target.type === 'text' || e.key.length > 1)) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
-  const t = { 1: 'land', 2: 'mountain', 3: 'river', 4: 'flat', 5: 'sink', 6: 'paint', 7: 'view' }[e.key];
+  const t = { 1: 'land', 2: 'mountain', 3: 'river', 4: 'flat', 5: 'sink', 6: 'paint', 7: 'erase', 8: 'view' }[e.key];
   if (t) setTool(t);
   if (e.key === '[' || e.key === ']') { sizeIn.value = +sizeIn.value + (e.key === ']' ? 40 : -40); syncSliders(); }
   if (e.code === 'Space') { spaceDown = true; e.preventDefault(); }
