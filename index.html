@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planet Shaper · 星球塑造</title>
-<meta name="claude:search" content="一个网页星球地形塑造游戏：在可旋转的 3D 星球上用高山、河流、平原、下沉和上色笔刷雕刻并涂色地形，可开关云层。拖动涂抹抬升山脉、刻出蓝色河道、压平大地或沉降成海，可调星球半径（从矮行星到超级地球）、笔刷大小和力度并撤销，支持中英文切换，以及写实与可爱卡通两种画风一键切换。A planet terrain sculpting sandbox in Chinese and English.深色太空背景，星球带大气辉光和半透明海洋，类似上帝模拟或地形编辑器沙盒。">
+<meta name="claude:search" content="一个网页星球地形塑造游戏：在可旋转的 3D 星球上用陆地、高山、河流、平原、下沉和上色笔刷雕刻并涂色地形，可开关云层。拖动涂抹抬升山脉、刻出蓝色河道、压平大地或沉降成海，可调星球半径（从矮行星到超级地球）、笔刷大小和力度并撤销，支持中英文切换，以及写实与可爱卡通两种画风一键切换。A planet terrain sculpting sandbox in Chinese and English.深色太空背景，星球带大气辉光和半透明海洋，类似上帝模拟或地形编辑器沙盒。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=Fredoka:wght@600&family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -70,7 +70,7 @@ body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
  .panel{top:auto;right:10px;left:10px;bottom:112px;width:auto;padding:10px 12px;gap:8px;grid-template-columns:1fr 1fr}
  .panel .row,.panel .wide,.panel .seg,.panel .paint{grid-column:1/-1}.sv{height:90px}.panel{max-height:min(58dvh,calc(100dvh - 200px));overflow-y:auto}#pbtn{top:12px;right:12px}.hint{display:none}
  .dock{bottom:10px;left:8px;right:8px;transform:none;gap:2px;padding:5px}
- .tool{width:auto;flex:1 1 0;padding:0 2px;min-height:62px;font-size:12px}.tool svg{width:26px;height:26px}.tool kbd{display:none}
+ .tool{width:auto;flex:1 1 0;padding:0 1px;min-height:60px;font-size:11px}.tool svg{width:24px;height:24px}.tool kbd{display:none}
 }
 </style>
 </head>
@@ -117,21 +117,23 @@ body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
   <button class="btn half" id="rand" data-i="rand">随机星球</button>
   <button class="btn half" id="ocean" data-i="ocean">海洋星球</button>
  </div>
- <p class="hint" data-i="hint">在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放<br>快捷键 1–6 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转</p>
+ <p class="hint" data-i="hint">在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放 · 手机：单指涂抹，双指旋转缩放<br>快捷键 1–7 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转</p>
 </aside>
 
 <nav class="dock" id="dock">
- <button class="tool" data-t="mountain" aria-pressed="true"><kbd>1</kbd>
+ <button class="tool" data-t="land" aria-pressed="true"><kbd>1</kbd>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c2-5 6-7 11-7s9 2 11 7Z"/><path d="M3 24c3-2 5 2 8 0s5 2 8 0 5 2 8 0 2 1 2 1"/></svg><span data-i="t0">陆地</span></button>
+ <button class="tool" data-t="mountain" aria-pressed="false"><kbd>2</kbd>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M2 27 12 9l5 8 4-6 9 16Z"/><path d="m9.5 13.5 2.5 2 2-2.5" /></svg><span data-i="t1">高山</span></button>
- <button class="tool" data-t="river" aria-pressed="false"><kbd>2</kbd>
+ <button class="tool" data-t="river" aria-pressed="false"><kbd>3</kbd>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10c4-4 8 4 12 0s8 4 12 0"/><path d="M4 17c4-4 8 4 12 0s8 4 12 0"/><path d="M4 24c4-4 8 4 12 0s8 4 12 0"/></svg><span data-i="t2">河流</span></button>
- <button class="tool" data-t="flat" aria-pressed="false"><kbd>3</kbd>
+ <button class="tool" data-t="flat" aria-pressed="false"><kbd>4</kbd>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 22h26"/><path d="M6 16c3-5 6-5 10-1s7 4 10-1" opacity=".5"/><path d="M16 4v8m-3-3 3 3 3-3"/></svg><span data-i="t3">平原</span></button>
- <button class="tool" data-t="sink" aria-pressed="false"><kbd>4</kbd>
+ <button class="tool" data-t="sink" aria-pressed="false"><kbd>5</kbd>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h7l3 10h6l3-10h7"/><path d="M16 3v11m-4-4 4 4 4-4"/></svg><span data-i="t4">下沉</span></button>
- <button class="tool" data-t="paint" aria-pressed="false"><kbd>5</kbd>
+ <button class="tool" data-t="paint" aria-pressed="false"><kbd>6</kbd>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 5 15 17"/><path d="M14 18c-3-1-6 1-6 4 0 2-1 4-4 5 5 1 11 0 12-4 1-2 0-4-2-5Z"/></svg><span data-i="t6">上色</span></button>
- <button class="tool" data-t="view" aria-pressed="false"><kbd>6</kbd>
+ <button class="tool" data-t="view" aria-pressed="false"><kbd>7</kbd>
   <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="4" ry="10"/><path d="M6 16h20"/></svg><span data-i="t5">旋转</span></button>
 </nav>
 
@@ -157,13 +159,13 @@ const idx = new Uint32Array(6 * N * N * 6);
 const $ = id => document.getElementById(id);
 const I18N = {
   zh: { title: '星球塑造', cur: '当前星球', land: '陆地', peak: '最高峰', river: '河流', rad: '星球半径', bsize: '笔刷大小', str: '力度',
-    undo: '撤销', spin: '自转', rand: '随机星球', ocean: '海洋星球', t1: '高山', t2: '河流', t3: '平原', t4: '下沉', t5: '旋转', t6: '上色', sReal: '写实', sCute: '可爱', clouds: '云朵', color: '颜色（× 是橡皮）',
-    hint: '在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放<br>快捷键 1–6 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转',
+    undo: '撤销', spin: '自转', rand: '随机星球', ocean: '海洋星球', t0: '陆地', t1: '高山', t2: '河流', t3: '平原', t4: '下沉', t5: '旋转', t6: '上色', sReal: '写实', sCute: '可爱', clouds: '云朵', color: '颜色（× 是橡皮）',
+    hint: '在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放 · 手机：单指涂抹，双指旋转缩放<br>快捷键 1–7 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转',
     km: '公里', m: '米', none: '无', kinds: ['矮行星', '卫星级', '类火星', '类地行星', '超级地球'], other: 'EN',
     err: '你的浏览器不支持 WebGL，无法显示 3D 星球。', syl: ['卡', '洛', '维', '塔', '瑞', '诺', '赛', '恩', '亚', '兰', '弥', '索'], sep: '' },
   en: { title: 'Planet Shaper', cur: 'Planet', land: 'Land', peak: 'Highest peak', river: 'Rivers', rad: 'Planet radius', bsize: 'Brush size', str: 'Strength',
-    undo: 'Undo', spin: 'Spin', rand: 'Random', ocean: 'Ocean world', t1: 'Mountain', t2: 'River', t3: 'Flatten', t4: 'Sink', t5: 'Rotate', t6: 'Paint', sReal: 'Realistic', sCute: 'Cute', clouds: 'Clouds', color: 'Color (× erases)',
-    hint: 'Drag on the planet to paint · Right-drag or drag in space to rotate · Scroll to zoom<br>Keys 1–6 pick a brush · [ ] size · ⌘/Ctrl+Z undo · Hold Space to rotate',
+    undo: 'Undo', spin: 'Spin', rand: 'Random', ocean: 'Ocean world', t0: 'Land', t1: 'Mountain', t2: 'River', t3: 'Flatten', t4: 'Sink', t5: 'Rotate', t6: 'Paint', sReal: 'Realistic', sCute: 'Cute', clouds: 'Clouds', color: 'Color (× erases)',
+    hint: 'Drag on the planet to paint · Right-drag or drag in space to rotate · Scroll to zoom · Phone: one finger draws, two fingers turn and zoom<br>Keys 1–7 pick a brush · [ ] size · ⌘/Ctrl+Z undo · Hold Space to rotate',
     km: 'km', m: 'm', none: 'none', kinds: ['Dwarf planet', 'Moon-sized', 'Mars-like', 'Earth-like', 'Super-Earth'], other: '中文',
     err: 'Your browser does not support WebGL, so the 3D planet cannot be shown.', syl: ['Ka', 'lo', 'vi', 'ta', 'ri', 'no', 'se', 'en', 'ya', 'ran', 'mi', 'so'], sep: '' }
 };
@@ -478,7 +480,7 @@ function rebuild() {
 }
 
 // ---------- brushes ----------
-let tool = 'mountain', size = 0.14, str = 0.55, dirty = true, statsDirty = true;
+let H0 = H, tool = 'land', size = 0.14, str = 0.55, dirty = true, statsDirty = true;
 let pcol = [0.48, 0.84, 0.35], erase = false;
 const undoStack = [];
 function syncUndo() { $('undo').disabled = !undoStack.length; }
@@ -505,11 +507,18 @@ function stamp(cx, cy, cz, amt) {
       const dx = D[i*3] - cx, dy = D[i*3+1] - cy, dz = D[i*3+2] - cz, d2 = dx*dx + dy*dy + dz*dz;
       if (d2 >= r2) continue;
       const f = (1 - d2 / r2) ** 2;
-      if (tool === 'mountain') {
-        H[i] = Math.min(2, H[i] + amt * f * (0.3 + 1.5 * R[i]) * 2.4);
-        W[i] = Math.max(0, W[i] - f * amt * 5);
+      if (tool === 'land') {
+        // raise to just above sea level, filling the ring; repeat passes never stack
+        const f2 = 1 - ss(0.6, 1, Math.sqrt(d2) / r), tgt = 0.07 + (J[i] - 0.5) * 0.05;
+        if (H[i] < tgt) H[i] += (tgt - H[i]) * Math.min(1, f2 * (0.35 + 0.6 * str));
+      } else if (tool === 'mountain') {
+        // each stroke can lift a spot only so far above where it started
+        const tgt = Math.min(2, H0[i] + str * 1.3 * f * (0.35 + 1.3 * R[i]));
+        if (H[i] < tgt) H[i] += (tgt - H[i]) * 0.45;
+        W[i] = Math.max(0, W[i] - f * 0.3);
       } else if (tool === 'sink') {
-        H[i] = Math.max(-1.2, H[i] - amt * f * 1.8);
+        const tgt = Math.max(-1.2, H0[i] - str * 0.9 * f);
+        if (H[i] > tgt) H[i] += (tgt - H[i]) * 0.45;
       } else if (tool === 'river') {
         const g = Math.min(1, f * 1.6) * k;
         H[i] = Math.max(-1.2, H[i] - 0.13 * g * (1 - W[i]));
@@ -537,6 +546,7 @@ function paint(a, b, dt) {
   for (let s = 1; s <= n; s++) {
     const t = s / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t, l = Math.hypot(x, y, z);
     stamp(x / l, y / l, z / l, tool === 'paint' ? (0.3 + 0.6 * str) * (moved ? 1 : 0.12) : str * dt / n);
+    if (tool === 'land' || tool === 'mountain' || tool === 'sink') if (!moved) break;
   }
 }
 
@@ -581,7 +591,8 @@ const camZ = z => { camera.position.z = Math.max(ps * 1.55, Math.min(14, z)); };
 const fitZ = () => 1.32 * ps / Math.tan(20 * Math.PI / 180) / Math.min(1, camera.aspect);
 function rotateBy(dx, dy) {
   const len = Math.hypot(dx, dy); if (!len) return;
-  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dy / len, dx / len, 0), len * 0.0042 * (camera.position.z - 0.9) / 2.7);
+  const rpx = Math.max(60, innerHeight / 2 / Math.tan(20 * Math.PI / 180) * ps / Math.max(0.3, camera.position.z - ps * 0.5));
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dy / len, dx / len, 0), len / rpx);
   planet.quaternion.premultiply(q);
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -600,18 +611,24 @@ cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId);
   pts.set(e.pointerId, [e.clientX, e.clientY]);
   idleT = 0;
-  if (pts.size === 2) { mode = 'pinch'; const [a, b] = [...pts.values()]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); ring.visible = false; return; }
+  if (pts.size === 2) {
+    if (mode === 'paint') undo();
+    mode = 'pinch'; const [a, b] = [...pts.values()];
+    pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); lx = (a[0] + b[0]) / 2; ly = (a[1] + b[1]) / 2;
+    ring.visible = false; return;
+  }
   if (pts.size > 2) return;
   lx = e.clientX; ly = e.clientY;
   const hit = pick(lx, ly);
   if (e.button === 2 || tool === 'view' || spaceDown || !hit) { mode = 'rotate'; cv.style.cursor = 'grabbing'; }
-  else { mode = 'paint'; pushUndo(); last = cur = hit; paint(hit, hit, 1 / 60); }
+  else { mode = 'paint'; pushUndo(); H0 = undoStack[undoStack.length - 1][0]; last = cur = hit; paint(hit, hit, 1 / 60); }
 });
 cv.addEventListener('pointermove', e => {
   if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (mode === 'pinch' && pts.size === 2) {
-    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    if (pinchD) camZ(camera.position.z * pinchD / d); pinchD = d; return;
+    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    if (pinchD) camZ(camera.position.z * pinchD / d); pinchD = d;
+    rotateBy(mx - lx, my - ly); lx = mx; ly = my; return;
   }
   if (mode === 'rotate') { rotateBy(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; return; }
   hover = pick(e.clientX, e.clientY);
@@ -734,7 +751,7 @@ $('ocean').addEventListener('click', () => generate(1 + Math.floor(Math.random()
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && (e.target.type === 'text' || e.key.length > 1)) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
-  const t = { 1: 'mountain', 2: 'river', 3: 'flat', 4: 'sink', 5: 'paint', 6: 'view' }[e.key];
+  const t = { 1: 'land', 2: 'mountain', 3: 'river', 4: 'flat', 5: 'sink', 6: 'paint', 7: 'view' }[e.key];
   if (t) setTool(t);
   if (e.key === '[' || e.key === ']') { sizeIn.value = +sizeIn.value + (e.key === ']' ? 40 : -40); syncSliders(); }
   if (e.code === 'Space') { spaceDown = true; e.preventDefault(); }
