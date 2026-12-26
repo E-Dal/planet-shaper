@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planet Shaper · 星球塑造</title>
+<meta name="claude:search" content="一个网页星球地形塑造游戏：在可旋转的 3D 星球上用高山、河流、平原、下沉和上色笔刷雕刻并涂色地形，可开关云层。拖动涂抹抬升山脉、刻出蓝色河道、压平大地或沉降成海，可调星球半径（从矮行星到超级地球）、笔刷大小和力度并撤销，支持中英文切换，以及写实与可爱卡通两种画风一键切换。A planet terrain sculpting sandbox in Chinese and English.深色太空背景，星球带大气辉光和半透明海洋，类似上帝模拟或地形编辑器沙盒。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=Fredoka:wght@600&family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06070d;--ink:#eef1f7;--dim:#9aa3b8;--glass:rgba(16,19,31,.78);--line:rgba(255,255,255,.09);--acc:#ff7a59;--sea:#4aa3ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 70% 30%,#141a2e 0,var(--bg) 60%);color:var(--ink);font:15px/1.5 "Noto Sans SC",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.top{position:fixed;top:18px;left:20px;pointer-events:none}
+h1{margin:0;font:400 44px/1.05 "ZCOOL QingKe HuangYou","Noto Sans SC",sans-serif;letter-spacing:.04em}
+.name{margin:6px 0 10px;color:var(--dim);font-size:14px}
+.name b{color:var(--ink);font-weight:600}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 12px;backdrop-filter:blur(8px)}
+.stat span{display:block;color:var(--dim);font-size:12px}
+.stat strong{font-size:18px;font-weight:600}
+.dock{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:6px;padding:8px;background:var(--glass);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(12px)}
+.tool{appearance:none;border:0;background:transparent;color:var(--ink);width:76px;min-height:72px;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 14px "Noto Sans SC",sans-serif;cursor:pointer;position:relative}
+.tool svg{width:30px;height:30px}
+.tool kbd{position:absolute;top:5px;right:8px;font:11px system-ui;color:var(--dim)}
+.tool:hover{background:rgba(255,255,255,.07)}
+.tool[aria-pressed=true]{background:var(--acc);color:#1d0b05}
+.tool[aria-pressed=true] kbd{color:#5a2414}
+.tool:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+.panel{position:fixed;top:18px;right:20px;width:240px;padding:16px;background:var(--glass);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(12px);display:grid;gap:14px}
+.panel label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+.panel label div{display:flex;justify-content:space-between}
+.panel label output{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.row .btn{grid-column:span 2}.row .btn.half{grid-column:span 3}
+.panel{max-height:calc(100dvh - 36px);overflow-y:auto}body.painting .hint{display:none}
+.paint{display:none;gap:8px;font-size:13px;color:var(--dim)}body.painting .paint{display:grid}
+.sw{display:flex;flex-wrap:wrap;gap:7px}
+.sw button,.sw label{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0;display:grid;place-items:center;color:var(--ink);background:transparent;position:relative;overflow:hidden}
+.sw .sel{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+.sv{position:relative;height:140px;border-radius:12px;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),var(--h,red);cursor:crosshair;touch-action:none}
+.sv i,.hue i{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.4);pointer-events:none}
+.hue{position:relative;height:20px;margin:6px 0;border-radius:10px;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);cursor:pointer;touch-action:none}
+.hue i{top:50%}
+.hexrow{display:flex;gap:8px;align-items:center}
+#prev{flex:none;width:36px;height:36px;border-radius:10px;border:2px solid rgba(255,255,255,.25)}
+#hex{width:100%;height:38px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:16px ui-monospace,Menlo,monospace;padding:0 10px;text-transform:uppercase}
+.btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);border-radius:12px;min-height:44px;font:600 14px "Noto Sans SC",sans-serif;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.on{border-color:var(--sea);color:var(--sea)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.btn.sel{background:var(--acc);border-color:transparent;color:#1d0b05}
+body.cute{--acc:#ff8fc7;--sea:#7fe3ff;--glass:rgba(48,32,84,.72);--line:rgba(255,220,240,.16);--dim:#c9b8e6;background:radial-gradient(ellipse at 70% 30%,#5a3f8c 0,#1e1538 65%)}
+body.cute h1{font-family:"Fredoka","ZCOOL QingKe HuangYou",sans-serif;font-weight:600}
+body.cute .tool,body.cute .btn{border-radius:20px}
+body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
+.lang{pointer-events:auto;vertical-align:middle;min-height:36px;padding:0 12px;font-size:13px;margin-left:6px}
+.hint{margin:0;color:var(--dim);font-size:12.5px;line-height:1.6}
+.err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px}
+@media(max-width:760px){
+ h1{font-size:32px}.top{top:12px;left:14px}.stat{padding:4px 9px}.stat strong{font-size:15px}
+ .panel{top:auto;right:10px;left:10px;bottom:112px;width:auto;padding:10px 12px;gap:8px;grid-template-columns:1fr 1fr}
+ .panel .row,.panel .wide,.panel .seg,.panel .paint{grid-column:1/-1}.sv{height:90px}.panel{max-height:calc(100dvh - 130px);overflow-y:auto}.hint{display:none}
+ .dock{bottom:10px;gap:2px;padding:5px;max-width:calc(100% - 20px)}
+ .tool{width:auto;flex:1 1 0;padding:0 8px;min-height:64px;font-size:13px}.tool kbd{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<header class="top">
+ <h1><span data-i="title">星球塑造</span> <button class="btn lang" id="lang">EN</button></h1>
+ <p class="name"><span data-i="cur">当前星球</span> <b id="pname">—</b></p>
+ <div class="stats">
+  <div class="stat"><span data-i="land">陆地</span><strong id="sLand">—</strong></div>
+  <div class="stat"><span data-i="peak">最高峰</span><strong id="sPeak">—</strong></div>
+  <div class="stat"><span data-i="river">河流</span><strong id="sRiver">—</strong></div>
+ </div>
+</header>
+
+<aside class="panel">
+ <div class="seg"><button class="btn" id="stReal" data-i="sReal">Realistic</button><button class="btn" id="stCute" data-i="sCute">Cute</button></div>
+ <label class="wide">
+  <div><span data-i="rad">星球半径</span> <output id="oRad"></output></div>
+  <input id="rad" type="range" min="500" max="15000" step="100" value="6371">
+ </label>
+ <label>
+  <div><span data-i="bsize">笔刷大小</span> <output id="oSize"></output></div>
+  <input id="size" type="range" min="50" max="1500" step="10" value="450">
+ </label>
+ <label>
+  <div><span data-i="str">力度</span> <output id="oStr"></output></div>
+  <input id="str" type="range" min="0.1" max="1" step="0.05" value="0.55">
+ </label>
+ <div class="paint"><span data-i="color">Color</span><div class="sw" id="sw"></div>
+  <div class="sv" id="sv"><i id="svDot"></i></div>
+  <div class="hue" id="hue"><i id="hueDot"></i></div>
+  <div class="hexrow"><span id="prev"></span><input id="hex" type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex color"></div>
+ </div>
+ <div class="row">
+  <button class="btn" id="undo" disabled data-i="undo">撤销</button>
+  <button class="btn" id="spin" data-i="spin">自转</button>
+  <button class="btn on" id="cloud" data-i="clouds">Clouds</button>
+  <button class="btn half" id="rand" data-i="rand">随机星球</button>
+  <button class="btn half" id="ocean" data-i="ocean">海洋星球</button>
+ </div>
+ <p class="hint" data-i="hint">在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放<br>快捷键 1–6 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转</p>
+</aside>
+
+<nav class="dock" id="dock">
+ <button class="tool" data-t="mountain" aria-pressed="true"><kbd>1</kbd>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M2 27 12 9l5 8 4-6 9 16Z"/><path d="m9.5 13.5 2.5 2 2-2.5" /></svg><span data-i="t1">高山</span></button>
+ <button class="tool" data-t="river" aria-pressed="false"><kbd>2</kbd>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10c4-4 8 4 12 0s8 4 12 0"/><path d="M4 17c4-4 8 4 12 0s8 4 12 0"/><path d="M4 24c4-4 8 4 12 0s8 4 12 0"/></svg><span data-i="t2">河流</span></button>
+ <button class="tool" data-t="flat" aria-pressed="false"><kbd>3</kbd>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 22h26"/><path d="M6 16c3-5 6-5 10-1s7 4 10-1" opacity=".5"/><path d="M16 4v8m-3-3 3 3 3-3"/></svg><span data-i="t3">平原</span></button>
+ <button class="tool" data-t="sink" aria-pressed="false"><kbd>4</kbd>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h7l3 10h6l3-10h7"/><path d="M16 3v11m-4-4 4 4 4-4"/></svg><span data-i="t4">下沉</span></button>
+ <button class="tool" data-t="paint" aria-pressed="false"><kbd>5</kbd>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 5 15 17"/><path d="M14 18c-3-1-6 1-6 4 0 2-1 4-4 5 5 1 11 0 12-4 1-2 0-4-2-5Z"/></svg><span data-i="t6">上色</span></button>
+ <button class="tool" data-t="view" aria-pressed="false"><kbd>6</kbd>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="4" ry="10"/><path d="M6 16h20"/></svg><span data-i="t5">旋转</span></button>
+</nav>
+
+<div class="err" id="err"><p>你的浏览器不支持 WebGL，无法显示 3D 星球。</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const N = 128, VPF = (N + 1) * (N + 1), V = 6 * VPF;
+let SCALE = 0.08, radius = 6371, ps = 1;
+const FACES = [
+  [[1,0,0],[0,0,-1],[0,1,0]], [[-1,0,0],[0,0,1],[0,1,0]],
+  [[0,1,0],[1,0,0],[0,0,-1]], [[0,-1,0],[1,0,0],[0,0,1]],
+  [[0,0,1],[1,0,0],[0,1,0]], [[0,0,-1],[-1,0,0],[0,1,0]]
+];
+const D = new Float32Array(V * 3), H = new Float32Array(V), W = new Float32Array(V);
+const R = new Float32Array(V), J = new Float32Array(V);
+const P = new Float32Array(V * 3), A = new Float32Array(V), Hs = new Float32Array(V), Tm = new Float32Array(V);
+let HD = H;
+const pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), aT = new Float32Array(V * 4), aNv = new Float32Array(V * 2);
+let nDirty = true;
+const idx = new Uint32Array(6 * N * N * 6);
+const $ = id => document.getElementById(id);
+const I18N = {
+  zh: { title: '星球塑造', cur: '当前星球', land: '陆地', peak: '最高峰', river: '河流', rad: '星球半径', bsize: '笔刷大小', str: '力度',
+    undo: '撤销', spin: '自转', rand: '随机星球', ocean: '海洋星球', t1: '高山', t2: '河流', t3: '平原', t4: '下沉', t5: '旋转', t6: '上色', sReal: '写实', sCute: '可爱', clouds: '云朵', color: '颜色（× 是橡皮）',
+    hint: '在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放<br>快捷键 1–6 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转',
+    km: '公里', m: '米', none: '无', kinds: ['矮行星', '卫星级', '类火星', '类地行星', '超级地球'], other: 'EN',
+    err: '你的浏览器不支持 WebGL，无法显示 3D 星球。', syl: ['卡', '洛', '维', '塔', '瑞', '诺', '赛', '恩', '亚', '兰', '弥', '索'], sep: '' },
+  en: { title: 'Planet Shaper', cur: 'Planet', land: 'Land', peak: 'Highest peak', river: 'Rivers', rad: 'Planet radius', bsize: 'Brush size', str: 'Strength',
+    undo: 'Undo', spin: 'Spin', rand: 'Random', ocean: 'Ocean world', t1: 'Mountain', t2: 'River', t3: 'Flatten', t4: 'Sink', t5: 'Rotate', t6: 'Paint', sReal: 'Realistic', sCute: 'Cute', clouds: 'Clouds', color: 'Color (× erases)',
+    hint: 'Drag on the planet to paint · Right-drag or drag in space to rotate · Scroll to zoom<br>Keys 1–6 pick a brush · [ ] size · ⌘/Ctrl+Z undo · Hold Space to rotate',
+    km: 'km', m: 'm', none: 'none', kinds: ['Dwarf planet', 'Moon-sized', 'Mars-like', 'Earth-like', 'Super-Earth'], other: '中文',
+    err: 'Your browser does not support WebGL, so the 3D planet cannot be shown.', syl: ['Ka', 'lo', 'vi', 'ta', 'ri', 'no', 'se', 'en', 'ya', 'ran', 'mi', 'so'], sep: '' }
+};
+let lang = location.hash === '#en' ? 'en' : location.hash === '#zh' ? 'zh' : (() => { try { return localStorage.getItem('planet-lang-v2') || 'en'; } catch (e) { return 'en'; } })();
+const T = () => I18N[lang];
+function setName() {
+  const r = makeNoise(seed + 7), syl = T().syl;
+  const pk = k => syl[Math.floor((r(k * 1.37 + 0.5, 0.3, 0.7) + 1) * 6) % 12];
+  let n = pk(1) + pk(2) + pk(3);
+  n = n[0].toUpperCase() + n.slice(1).toLowerCase();
+  $('pname').textContent = n + ' ' + (100 + (seed % 900));
+}
+function applyLang() {
+  const t = T();
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  document.querySelectorAll('[data-i]').forEach(e => { e.innerHTML = t[e.dataset.i]; });
+  $('lang').textContent = t.other;
+  $('err').firstElementChild.textContent = t.err;
+  try { localStorage.setItem('planet-lang-v2', lang); } catch (e) {}
+}
+applyLang();
+
+// ---------- build cube-sphere ----------
+{
+  let t = 0;
+  FACES.forEach(([n, u, v], f) => {
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const a = Math.tan((-1 + 2 * i / N) * Math.PI / 4), b = Math.tan((-1 + 2 * j / N) * Math.PI / 4);
+      let x = n[0] + a * u[0] + b * v[0], y = n[1] + a * u[1] + b * v[1], z = n[2] + a * u[2] + b * v[2];
+      const l = Math.hypot(x, y, z), k = (f * VPF + j * (N + 1) + i) * 3;
+      D[k] = x / l; D[k + 1] = y / l; D[k + 2] = z / l;
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const a = f * VPF + j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1;
+      idx[t++] = a; idx[t++] = b; idx[t++] = c; idx[t++] = b; idx[t++] = d; idx[t++] = c;
+    }
+  });
+}
+// seam vertices: link duplicates to one canonical vertex
+const dupA = [], dupB = [];
+{
+  const seam = [];
+  for (let f = 0; f < 6; f++) for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+    if (i && j && i < N && j < N) continue;
+    const v = f * VPF + j * (N + 1) + i;
+    let found = -1;
+    for (const s of seam) {
+      const dx = D[v*3] - D[s*3], dy = D[v*3+1] - D[s*3+1], dz = D[v*3+2] - D[s*3+2];
+      if (dx*dx + dy*dy + dz*dz < 1e-9) { found = s; break; }
+    }
+    if (found < 0) seam.push(v);
+    else { dupA.push(v); dupB.push(found); D[v*3] = D[found*3]; D[v*3+1] = D[found*3+1]; D[v*3+2] = D[found*3+2]; }
+  }
+}
+
+// ---------- noise ----------
+function makeNoise(seed) {
+  let s = (seed >>> 0) || 1;
+  const rnd = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const a = [...Array(256).keys()];
+  for (let i = 255; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  const p = new Uint8Array(512);
+  for (let i = 0; i < 512; i++) p[i] = a[i & 255];
+  const fade = t => t * t * t * (t * (t * 6 - 15) + 10), L = (a, b, t) => a + t * (b - a);
+  const g = (h, x, y, z) => { h &= 15; const u = h < 8 ? x : y, v = h < 4 ? y : (h === 12 || h === 14 ? x : z); return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+  return (x, y, z) => {
+    const fx = Math.floor(x), fy = Math.floor(y), fz = Math.floor(z);
+    const X = fx & 255, Y = fy & 255, Z = fz & 255;
+    x -= fx; y -= fy; z -= fz;
+    const u = fade(x), v = fade(y), w = fade(z);
+    const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+    return L(L(L(g(p[AA], x, y, z), g(p[BA], x - 1, y, z), u), L(g(p[AB], x, y - 1, z), g(p[BB], x - 1, y - 1, z), u), v),
+             L(L(g(p[AA + 1], x, y, z - 1), g(p[BA + 1], x - 1, y, z - 1), u), L(g(p[AB + 1], x, y - 1, z - 1), g(p[BB + 1], x - 1, y - 1, z - 1), u), v), w);
+  };
+}
+const fbm = (n, x, y, z, o) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * n(x * f, y * f, z * f); f *= 2; a *= 0.5; } return s; };
+
+let seed = 0;
+function details(sd) {
+  const n = makeNoise(sd ^ 0x5bd1e995);
+  for (let i = 0; i < V; i++) {
+    const x = D[i*3], y = D[i*3+1], z = D[i*3+2];
+    const r = 1 - Math.abs(fbm(n, x * 6 + 11, y * 6, z * 6, 2));
+    R[i] = r * r;
+    J[i] = 0.5 + n(x * 28, y * 28 + 5, z * 28);
+    aNv[i * 2] = J[i]; aNv[i * 2 + 1] = R[i];
+  }
+  nDirty = true;
+}
+function generate(sd, ocean) {
+  seed = sd; details(sd);
+  const n = makeNoise(sd);
+  for (let i = 0; i < V; i++) {
+    const x = D[i*3], y = D[i*3+1], z = D[i*3+2];
+    let h;
+    if (ocean) h = -0.42 + fbm(n, x * 2, y * 2, z * 2, 3) * 0.25;
+    else {
+      const fq = 1.3 * (radius / 6371) ** 0.35;
+      h = fbm(n, x * fq + 3, y * fq, z * fq, 6) * 2.1 - 0.16;
+      if (h > 0) { const r = 1 - Math.abs(n(x * 4, y * 4 + 7, z * 4)); h += h * r * r * 1.1; }
+    }
+    H[i] = Math.max(-1.2, Math.min(2, h)); W[i] = 0;
+  }
+  A.fill(0); P.fill(0);
+  undoStack.length = 0; syncUndo();
+  setName();
+  dirty = statsDirty = true;
+}
+
+// ---------- height lookup ----------
+function heightAt(x, y, z) {
+  let best = 0, bd = -2;
+  for (let f = 0; f < 6; f++) { const n = FACES[f][0], d = n[0]*x + n[1]*y + n[2]*z; if (d > bd) { bd = d; best = f; } }
+  const [, u, v] = FACES[best];
+  const a = (u[0]*x + u[1]*y + u[2]*z) / bd, b = (v[0]*x + v[1]*y + v[2]*z) / bd;
+  const fi = (Math.atan(a) * 4 / Math.PI + 1) / 2 * N, fj = (Math.atan(b) * 4 / Math.PI + 1) / 2 * N;
+  const i0 = Math.min(N - 1, Math.max(0, Math.floor(fi))), j0 = Math.min(N - 1, Math.max(0, Math.floor(fj)));
+  const tx = fi - i0, ty = fj - j0, base = best * VPF + j0 * (N + 1) + i0;
+  return (HD[base] * (1 - tx) + HD[base + 1] * tx) * (1 - ty) + (HD[base + N + 1] * (1 - tx) + HD[base + N + 2] * tx) * ty;
+}
+
+// ---------- three.js scene ----------
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true }); }
+catch (e) { $('err').style.display = 'grid'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+camera.position.set(0, 0, 3.6);
+scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x221a2a, 0.55));
+const sun = new THREE.DirectionalLight(0xfff3e0, 1.05);
+sun.position.set(4, 2.5, 5); scene.add(sun);
+
+const planet = new THREE.Group(); scene.add(planet);
+planet.rotation.set(0.35, -0.6, 0);
+
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+geo.setAttribute('color', new THREE.BufferAttribute(P, 3));
+geo.setAttribute('aT', new THREE.BufferAttribute(aT, 4));
+geo.setAttribute('aN', new THREE.BufferAttribute(aNv, 2));
+geo.setIndex(new THREE.BufferAttribute(idx, 1));
+geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.4);
+const grad = new THREE.DataTexture(new Uint8Array([120, 120, 120, 205, 205, 205, 255, 255, 255]), 3, 1, THREE.RGBFormat);
+grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+const stdMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+const toonMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad });
+// terrain colours are worked out per pixel on the GPU, so edges stay crisp at any zoom
+const uCute = { value: 0 };
+const v3 = c => `vec3(${c.map(x => x.toFixed(3)).join(',')})`;
+function terrainShader(mat) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uCute = uCute;
+    sh.vertexShader = 'attribute vec4 aT;attribute vec2 aN;varying vec4 vT;varying vec2 vN2;varying vec3 vLoc;\n'
+      + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT=aT;vN2=aN;vLoc=position;');
+    sh.fragmentShader = `uniform float uCute;varying vec4 vT;varying vec2 vN2;varying vec3 vLoc;
+const vec3 DEEP=${v3(C.deep)},SHELF=${v3(C.shelf)},SAND=${v3(C.sand)},GRASS=${v3(C.grass)},FOREST=${v3(C.forest)},ROCK=${v3(C.rock)},DARK=${v3(C.dark)},SNOW=${v3(C.snow)},RIVER=${v3(C.river)};
+float aa(float e,float x){float w=max(fwidth(x)*0.8,1e-5);return smoothstep(e-w,e+w,x);}
+float hsh(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(hsh(i),hsh(i+vec3(1,0,0)),f.x),mix(hsh(i+vec3(0,1,0)),hsh(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(hsh(i+vec3(0,0,1)),hsh(i+vec3(1,0,1)),f.x),mix(hsh(i+vec3(0,1,1)),hsh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 terrain(vec3 P){
+ float h=vT.x,W=vT.y,A=vT.z,sl=vT.w,J=vN2.x,R=vN2.y;vec3 c;
+ if(uCute>0.5){
+  c=DEEP;c=mix(c,mix(SHELF,DEEP,0.55),aa(-0.4,h));c=mix(c,SHELF,aa(-0.12,h));c=mix(c,SAND,aa(0.0,h));
+  c=mix(c,GRASS,aa(0.03,h));c=mix(c,FOREST,aa(0.2,h));c=mix(c,mix(ROCK,DARK,0.25),aa(0.48,h));c=mix(c,SNOW,aa(0.78,h));
+  c=mix(c,RIVER,aa(0.3,W)*aa(-0.08,h));c=mix(c,P,aa(0.3,A));
+ }else{
+  float fn=vn(vLoc*90.0)*0.5+vn(vLoc*260.0)*0.3+vn(vLoc*700.0)*0.2,d=(fn-0.5);
+  vec3 un=mix(SHELF,DEEP,sqrt(clamp(-h/0.7,0.0,1.0)));
+  vec3 l=mix(GRASS,FOREST,smoothstep(0.04,0.3,h+(J-0.5)*0.15+d*0.12));
+  l=mix(l,mix(ROCK,DARK,R),max(smoothstep(0.3,0.7,h+d*0.1),smoothstep(0.05,0.16,sl+d*0.05)));
+  l=mix(l,SNOW,smoothstep(0.82,1.0,h+(J-0.5)*0.25+d*0.15)*(1.0-smoothstep(0.12,0.3,sl)*0.6));
+  l=mix(SAND,l,smoothstep(0.02,0.04,h+d*0.02));
+  c=mix(un,l,aa(0.0,h));
+  c=mix(c,RIVER,smoothstep(0.08,0.55,W)*step(-0.08,h));
+  c=mix(c,P,A);
+  c*=0.8+J*0.12+fn*0.28;
+ }
+ return c;}
+` + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb=terrain(vColor);');
+  };
+}
+terrainShader(stdMat); terrainShader(toonMat);
+const land = new THREE.Mesh(geo, stdMat); planet.add(land);
+
+const water = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96),
+  new THREE.MeshPhongMaterial({ color: 0x1d6fc0, transparent: true, opacity: 0.74, shininess: 90, specular: 0x9cc4ff }));
+planet.add(water);
+
+const atmo = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.ShaderMaterial({
+  uniforms: { c: { value: new THREE.Color(0.35, 0.65, 1.0) }, k: { value: 0.75 } },
+  side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  vertexShader: 'varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader: 'uniform vec3 c;uniform float k;varying vec3 vN;void main(){float i=pow(max(0.0,0.72-dot(vN,vec3(0,0,1.0))),3.2);gl_FragColor=vec4(c,1.0)*i*k;}'
+}));
+scene.add(atmo);
+
+let starMat;
+{ // stars
+  const n = 2400, p = new Float32Array(n * 3), s = makeNoise(99);
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 40, q = Math.sqrt(1 - u * u);
+    p[i*3] = r * q * Math.cos(a); p[i*3+1] = r * u; p[i*3+2] = r * q * Math.sin(a);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, starMat = new THREE.PointsMaterial({ color: 0xdfe6ff, size: 0.22, sizeAttenuation: true, transparent: true, opacity: 0.85 })));
+}
+
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 72),
+  new THREE.MeshBasicMaterial({ color: 0xff7a59, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
+ring.renderOrder = 10; ring.visible = false; planet.add(ring);
+
+// cartoon outlines (cute style): inflated back faces
+const olMat = cut => new THREE.ShaderMaterial({
+  side: THREE.BackSide, uniforms: { w: { value: 0.007 }, cut: { value: cut } },
+  vertexShader: 'uniform float w;varying float r;void main(){r=length(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*w,1.0);}',
+  fragmentShader: 'uniform float cut;varying float r;void main(){if(r<cut)discard;gl_FragColor=vec4(0.15,0.10,0.22,1.0);}'
+});
+const landOl = new THREE.Mesh(geo, olMat(1.002)), waterOl = new THREE.Mesh(water.geometry, olMat(0));
+landOl.visible = waterOl.visible = false; planet.add(landOl, waterOl);
+
+// puffy clouds (cute)
+const puffs = new THREE.Group(); puffs.visible = false; planet.add(puffs);
+{
+  const cg = new THREE.IcosahedronGeometry(1, 2), cm = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad });
+  const om = new THREE.MeshBasicMaterial({ color: 0x261a38, side: THREE.BackSide }), up = new THREE.Vector3(0, 1, 0);
+  for (let c = 0; c < 18; c++) {
+    const g = new THREE.Group(), n = 3 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < n; k++) {
+      const sc = 0.028 + Math.random() * 0.026, mid = 1 - Math.abs(k - (n - 1) / 2) / n;
+      const x = (k - (n - 1) / 2) * 0.034, y = mid * 0.012, z = (Math.random() - 0.5) * 0.025;
+      const m = new THREE.Mesh(cg, cm); m.scale.set(sc, sc * 0.8, sc); m.position.set(x, y, z);
+      const o = new THREE.Mesh(cg, om); o.scale.set(sc + 0.005, sc * 0.8 + 0.005, sc + 0.005); o.position.set(x, y, z);
+      g.add(o, m);
+    }
+    const u = Math.random() * 1.6 - 0.8, a = Math.random() * Math.PI * 2, q = Math.sqrt(1 - u * u);
+    const dir = new THREE.Vector3(q * Math.cos(a), u, q * Math.sin(a));
+    g.position.copy(dir).multiplyScalar(1.24); g.quaternion.setFromUnitVectors(up, dir);
+    puffs.add(g);
+  }
+}
+// wispy cloud layer (realistic)
+const wisps = (() => {
+  const W2 = 1024, H2 = 512, cvs = document.createElement('canvas'); cvs.width = W2; cvs.height = H2;
+  const ctx = cvs.getContext('2d'), img = ctx.createImageData(W2, H2), n = makeNoise(4242), d = img.data;
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+    const ph = x / W2 * Math.PI * 2, th = y / H2 * Math.PI;
+    const X = -Math.cos(ph) * Math.sin(th), Y = Math.cos(th), Z = Math.sin(ph) * Math.sin(th);
+    const wq = fbm(n, X * 1.5 + 9, Y * 1.5, Z * 1.5, 2);
+    const v = fbm(n, X * 2.4 + wq * 1.6, Y * 4.2 + wq, Z * 2.4, 5);
+    const a = Math.max(0, Math.min(1, (v - 0.02) / 0.28)), k = (y * W2 + x) * 4;
+    d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = a * a * 200;
+  }
+  ctx.putImageData(img, 0, 0);
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1.175, 96, 64),
+    new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cvs), transparent: true, depthWrite: false }));
+  m.visible = false; m.renderOrder = 2; planet.add(m); return m;
+})();
+
+// ---------- geometry update ----------
+const C = {
+  deep: [0.07, 0.16, 0.26], shelf: [0.62, 0.62, 0.48], sand: [0.88, 0.80, 0.56],
+  grass: [0.42, 0.64, 0.27], forest: [0.18, 0.42, 0.20], rock: [0.48, 0.42, 0.37],
+  dark: [0.33, 0.30, 0.29], snow: [0.95, 0.96, 0.99], river: [0.16, 0.46, 0.82]
+};
+let style = 'real';
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const step = (a, b, x) => x >= (a + b) / 2 ? 1 : 0;
+const mix = (o, a, b, t) => { o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; return o; };
+// cute style: a softened copy of the heights, so mountains and coasts look round (real terrain untouched)
+function smoothH() {
+  const S = N + 1; Hs.set(H);
+  for (let pass = 0; pass < 6; pass++) {
+    for (let f = 0; f < 6; f++) for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const v = f * VPF + j * S + i; let s = Hs[v] * 2, n = 2;
+      if (i > 0) { s += Hs[v - 1]; n++; } if (i < N) { s += Hs[v + 1]; n++; }
+      if (j > 0) { s += Hs[v - S]; n++; } if (j < N) { s += Hs[v + S]; n++; }
+      Tm[v] = s / n;
+    }
+    for (let q = 0; q < dupA.length; q++) Tm[dupB[q]] = (Tm[dupB[q]] + Tm[dupA[q]]) / 2;
+    for (let q = 0; q < dupA.length; q++) Tm[dupA[q]] = Tm[dupB[q]];
+    Hs.set(Tm);
+  }
+  for (let i = 0; i < V; i++) if (Hs[i] > 0) Hs[i] *= 1.25;
+}
+function rebuild() {
+  const cute = style === 'cute';
+  if (cute) smoothH();
+  HD = cute ? Hs : H;
+  for (let i = 0; i < V; i++) { const r = 1 + HD[i] * SCALE, k = i * 3; pos[k] = D[k] * r; pos[k+1] = D[k+1] * r; pos[k+2] = D[k+2] * r; }
+  nor.fill(0);
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b = idx[t+1] * 3, c = idx[t+2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b+1] - pos[a+1], uz = pos[b+2] - pos[a+2];
+    const vx = pos[c] - pos[a], vy = pos[c+1] - pos[a+1], vz = pos[c+2] - pos[a+2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    nor[a] += nx; nor[a+1] += ny; nor[a+2] += nz; nor[b] += nx; nor[b+1] += ny; nor[b+2] += nz; nor[c] += nx; nor[c+1] += ny; nor[c+2] += nz;
+  }
+  for (let q = 0; q < dupA.length; q++) { const a = dupA[q] * 3, b = dupB[q] * 3; nor[b] += nor[a]; nor[b+1] += nor[a+1]; nor[b+2] += nor[a+2]; }
+  for (let q = 0; q < dupA.length; q++) { const a = dupA[q] * 3, b = dupB[q] * 3; nor[a] = nor[b]; nor[a+1] = nor[b+1]; nor[a+2] = nor[b+2]; }
+  for (let i = 0; i < V; i++) {
+    const k = i * 3, q = i * 4, l = Math.hypot(nor[k], nor[k+1], nor[k+2]) || 1;
+    nor[k] /= l; nor[k+1] /= l; nor[k+2] /= l;
+    aT[q] = HD[i]; aT[q+1] = W[i]; aT[q+2] = A[i]; aT[q+3] = 1 - (nor[k] * D[k] + nor[k+1] * D[k+1] + nor[k+2] * D[k+2]);
+  }
+  geo.attributes.aT.needsUpdate = true;
+  if (nDirty) { geo.attributes.aN.needsUpdate = true; nDirty = false; }
+  geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = geo.attributes.color.needsUpdate = true;
+}
+
+// ---------- brushes ----------
+let tool = 'mountain', size = 0.14, str = 0.55, dirty = true, statsDirty = true;
+let pcol = [0.48, 0.84, 0.35], erase = false;
+const undoStack = [];
+function syncUndo() { $('undo').disabled = !undoStack.length; }
+function pushUndo() { undoStack.push([H.slice(), W.slice(), A.slice(), P.slice()]); if (undoStack.length > 20) undoStack.shift(); syncUndo(); }
+function undo() { const s = undoStack.pop(); if (!s) return; H.set(s[0]); W.set(s[1]); A.set(s[2]); P.set(s[3]); syncUndo(); dirty = statsDirty = true; }
+
+function stamp(cx, cy, cz, amt) {
+  const r = tool === 'river' ? size * 0.42 : size, r2 = r * r;
+  if (tool === 'flat') {
+    let sw = 0, sh = 0;
+    for (let i = 0; i < V; i++) {
+      const dx = D[i*3] - cx, dy = D[i*3+1] - cy, dz = D[i*3+2] - cz, d2 = dx*dx + dy*dy + dz*dz;
+      if (d2 < r2) { const f = (1 - d2 / r2) ** 2; sw += f; sh += f * H[i]; }
+    }
+    if (!sw) return;
+    const avg = sh / sw;
+    for (let i = 0; i < V; i++) {
+      const dx = D[i*3] - cx, dy = D[i*3+1] - cy, dz = D[i*3+2] - cz, d2 = dx*dx + dy*dy + dz*dz;
+      if (d2 < r2) { const f = (1 - d2 / r2) ** 2; H[i] += (avg - H[i]) * Math.min(1, amt * f * 7); }
+    }
+  } else {
+    const k = 0.3 + 0.5 * str;
+    for (let i = 0; i < V; i++) {
+      const dx = D[i*3] - cx, dy = D[i*3+1] - cy, dz = D[i*3+2] - cz, d2 = dx*dx + dy*dy + dz*dz;
+      if (d2 >= r2) continue;
+      const f = (1 - d2 / r2) ** 2;
+      if (tool === 'mountain') {
+        H[i] = Math.min(2, H[i] + amt * f * (0.3 + 1.5 * R[i]) * 2.4);
+        W[i] = Math.max(0, W[i] - f * amt * 5);
+      } else if (tool === 'sink') {
+        H[i] = Math.max(-1.2, H[i] - amt * f * 1.8);
+      } else if (tool === 'river') {
+        const g = Math.min(1, f * 1.6) * k;
+        H[i] = Math.max(-1.2, H[i] - 0.13 * g * (1 - W[i]));
+        W[i] = Math.min(1, W[i] + g);
+      } else if (tool === 'paint') {
+        const g = Math.min(1, f * 1.6) * amt, c = i * 3;
+        if (erase) { A[i] = Math.max(0, A[i] - g); continue; }
+        if (A[i] < 0.01) { P[c] = pcol[0]; P[c+1] = pcol[1]; P[c+2] = pcol[2]; }
+        else { P[c] += (pcol[0] - P[c]) * g; P[c+1] += (pcol[1] - P[c+1]) * g; P[c+2] += (pcol[2] - P[c+2]) * g; }
+        A[i] = Math.min(1, A[i] + g);
+      }
+    }
+  }
+  for (let q = 0; q < dupA.length; q++) {
+    const a = dupA[q], b = dupB[q];
+    H[a] = H[b]; W[a] = W[b]; A[a] = A[b]; P[a*3] = P[b*3]; P[a*3+1] = P[b*3+1]; P[a*3+2] = P[b*3+2];
+  }
+  dirty = statsDirty = true;
+}
+function paint(a, b, dt) {
+  const ch = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const moved = ch > 1e-4;
+  if (tool === 'river' && !moved) return;
+  const n = Math.min(24, Math.max(1, Math.ceil(ch / (size * (tool === 'river' ? 0.15 : 0.3)))));
+  for (let s = 1; s <= n; s++) {
+    const t = s / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t, l = Math.hypot(x, y, z);
+    stamp(x / l, y / l, z / l, tool === 'paint' ? (0.3 + 0.6 * str) * (moved ? 1 : 0.12) : str * dt / n);
+  }
+}
+
+// ---------- picking ----------
+const rc = new THREE.Raycaster(), ndc = new THREE.Vector2(), inv = new THREE.Matrix4(), Z = new THREE.Vector3(0, 0, 1);
+function pick(cx, cy) {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  rc.setFromCamera(ndc, camera);
+  const ray = rc.ray.clone().applyMatrix4(inv.copy(planet.matrixWorld).invert());
+  const o = ray.origin, d = ray.direction, Rm = 1 + 2.05 * SCALE;
+  const b = o.dot(d), c = o.lengthSq() - Rm * Rm, disc = b * b - c;
+  if (disc < 0) return null;
+  const end = -b + Math.sqrt(disc);
+  const below = t => { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, r = Math.hypot(x, y, z); return r <= 1 + Math.max(0, heightAt(x / r, y / r, z / r)) * SCALE; };
+  let prev = -b - Math.sqrt(disc);
+  for (let t = prev; t < end; t += 0.004) {
+    if (below(t)) {
+      let lo = prev, hi = t;
+      for (let i = 0; i < 10; i++) { const m = (lo + hi) / 2; if (below(m)) hi = m; else lo = m; }
+      const x = o.x + d.x * hi, y = o.y + d.y * hi, z = o.z + d.z * hi, r = Math.hypot(x, y, z);
+      return [x / r, y / r, z / r];
+    }
+    prev = t;
+  }
+  return null;
+}
+function showRing(p) {
+  if (!p || tool === 'view') { ring.visible = false; return; }
+  const v = new THREE.Vector3(p[0], p[1], p[2]);
+  ring.visible = true;
+  ring.position.copy(v).multiplyScalar(1 + Math.max(0, heightAt(p[0], p[1], p[2])) * SCALE + 0.004);
+  ring.quaternion.setFromUnitVectors(Z, v);
+  ring.scale.setScalar(tool === 'river' ? size * 0.42 : size);
+  if (tool === 'paint' && !erase) ring.material.color.setRGB(...pcol);
+  else ring.material.color.setHex(tool === 'river' ? 0x7cc4ff : erase && tool === 'paint' ? 0xffffff : style === 'cute' ? 0xff8fc7 : 0xff7a59);
+}
+
+// ---------- input ----------
+const cv = $('cv'), pts = new Map();
+let mode = null, last = null, cur = null, hover = null, lx = 0, ly = 0, pinchD = 0, spaceDown = false, spin = false, idleT = 0;
+const camZ = z => { camera.position.z = Math.max(ps * 1.55, Math.min(7, z)); };
+function rotateBy(dx, dy) {
+  const len = Math.hypot(dx, dy); if (!len) return;
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dy / len, dx / len, 0), len * 0.0042 * (camera.position.z - 0.9) / 2.7);
+  planet.quaternion.premultiply(q);
+}
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  idleT = 0;
+  if (pts.size === 2) { mode = 'pinch'; const [a, b] = [...pts.values()]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); ring.visible = false; return; }
+  if (pts.size > 2) return;
+  lx = e.clientX; ly = e.clientY;
+  const hit = pick(lx, ly);
+  if (e.button === 2 || tool === 'view' || spaceDown || !hit) { mode = 'rotate'; cv.style.cursor = 'grabbing'; }
+  else { mode = 'paint'; pushUndo(); last = cur = hit; paint(hit, hit, 1 / 60); }
+});
+cv.addEventListener('pointermove', e => {
+  if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (mode === 'pinch' && pts.size === 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinchD) camZ(camera.position.z * pinchD / d); pinchD = d; return;
+  }
+  if (mode === 'rotate') { rotateBy(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; return; }
+  hover = pick(e.clientX, e.clientY);
+  if (mode === 'paint' && hover) cur = hover;
+  showRing(hover);
+});
+const up = e => {
+  pts.delete(e.pointerId);
+  if (!pts.size) { mode = null; last = cur = null; cv.style.cursor = ''; }
+};
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointerleave', () => { if (!mode) ring.visible = false; });
+cv.addEventListener('wheel', e => { e.preventDefault(); camZ(camera.position.z * Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+
+const tools = [...document.querySelectorAll('.tool')];
+function setTool(t) { tool = t; document.body.classList.toggle('painting', t === 'paint'); tools.forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); cv.style.cursor = t === 'view' ? 'grab' : ''; if (hover) showRing(hover); }
+tools.forEach(b => b.addEventListener('click', () => setTool(b.dataset.t)));
+const sizeIn = $('size'), strIn = $('str');
+function syncSliders() { const km = +sizeIn.value; size = Math.max(0.02, Math.min(0.8, km * 2 / radius)); str = +strIn.value; $('oSize').textContent = km.toLocaleString() + ' ' + T().km; $('oStr').textContent = Math.round(str * 100) + '%'; if (hover) showRing(hover); }
+const radIn = $('rad');
+function applyRadius(r) {
+  radius = r; ps = (r / 6371) ** 0.35;
+  planet.scale.setScalar(ps);
+  atmo.scale.setScalar(ps * 1.224);
+  camZ(camera.position.z);
+  const kind = T().kinds[r < 1000 ? 0 : r < 2500 ? 1 : r < 5000 ? 2 : r < 9000 ? 3 : 4];
+  $('oRad').textContent = r.toLocaleString() + ' ' + T().km + ' · ' + kind;
+  syncSliders(); dirty = statsDirty = true;
+}
+radIn.addEventListener('input', () => applyRadius(+radIn.value));
+let cloudsOn = true;
+function updateClouds() { wisps.visible = cloudsOn && style === 'real'; puffs.visible = cloudsOn && style === 'cute'; $('cloud').classList.toggle('on', cloudsOn); $('cloud').setAttribute('aria-pressed', cloudsOn); }
+$('cloud').addEventListener('click', () => { cloudsOn = !cloudsOn; updateClouds(); });
+function setStyle(s) {
+  style = s;
+  const cute = s === 'cute';
+  land.material = cute ? toonMat : stdMat;
+  water.material.shininess = cute ? 12 : 40; water.material.specular.setHex(cute ? 0x2a2a2a : 0x3a4a5c);
+  landOl.visible = waterOl.visible = cute;
+  uCute.value = cute ? 1 : 0;
+  updateClouds();
+  document.body.classList.toggle('cute', cute);
+  $('stReal').classList.toggle('sel', !cute); $('stCute').classList.toggle('sel', cute);
+  $('stReal').setAttribute('aria-pressed', !cute); $('stCute').setAttribute('aria-pressed', cute);
+  try { localStorage.setItem('planet-style', s); } catch (e) {}
+  dirty = true;
+  if (hover) showRing(hover);
+}
+// paint swatches + colour picker (square + hue bar)
+{
+  const cols = ['#e8504a', '#ff9f43', '#ffd84d', '#7bd65a', '#2fb38a', '#4aa8ff', '#8a6cff', '#ff7ac6', '#ffffff', '#6b4f3a'];
+  const sw = $('sw');
+  sw.innerHTML = cols.map(c => `<button data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')
+    + `<button data-c="erase" aria-label="Eraser" title="Eraser"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>`;
+  const hsv = { h: 100, s: 0.6, v: 0.84 };
+  const toRgb = ({ h, s, v }) => { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)]; };
+  const toHsv = ([r, g, b]) => {
+    const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+    let h = 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, s: mx ? d / mx : 0, v: mx };
+  };
+  const toHex = c => '#' + c.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+  const fromHex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const sv = $('sv'), hue = $('hue'), hexIn = $('hex');
+  function render() {
+    const rgb = toRgb(hsv), hx = toHex(rgb);
+    sv.style.setProperty('--h', `hsl(${hsv.h} 100% 50%)`);
+    $('svDot').style.left = hsv.s * 100 + '%'; $('svDot').style.top = (1 - hsv.v) * 100 + '%';
+    $('svDot').style.background = hx;
+    $('hueDot').style.left = hsv.h / 360 * 100 + '%';
+    $('hueDot').style.background = `hsl(${hsv.h} 100% 50%)`;
+    $('prev').style.background = hx;
+    if (document.activeElement !== hexIn) hexIn.value = hx;
+  }
+  function useColor(rgb, el) {
+    sw.querySelectorAll('.sel').forEach(e => e.classList.remove('sel'));
+    if (el) el.classList.add('sel');
+    erase = false; pcol = rgb;
+    if (hover) showRing(hover);
+  }
+  const drag = (el, fn) => {
+    const go = e => { const r = el.getBoundingClientRect(); fn(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))); render(); useColor(toRgb(hsv)); };
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); go(e); });
+    el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) go(e); });
+  };
+  drag(sv, (x, y) => { hsv.s = x; hsv.v = 1 - y; });
+  drag(hue, x => { hsv.h = x * 360; });
+  hexIn.addEventListener('input', () => {
+    let v = hexIn.value.trim(); if (v[0] !== '#') v = '#' + v;
+    if (/^#[0-9a-f]{6}$/i.test(v)) { const rgb = fromHex(v); Object.assign(hsv, toHsv(rgb)); render(); useColor(rgb); }
+  });
+  hexIn.addEventListener('blur', render);
+  sw.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.c === 'erase') {
+      sw.querySelectorAll('.sel').forEach(e => e.classList.remove('sel')); b.classList.add('sel');
+      erase = true; if (hover) showRing(hover); return;
+    }
+    const rgb = fromHex(b.dataset.c);
+    Object.assign(hsv, toHsv(rgb)); render(); useColor(rgb, b);
+  }));
+  sw.children[3].click();
+}
+$('stReal').addEventListener('click', () => setStyle('real'));
+$('stCute').addEventListener('click', () => setStyle('cute'));
+$('lang').addEventListener('click', () => {
+  lang = lang === 'en' ? 'zh' : 'en';
+  history.replaceState(null, '', '#' + lang);
+  applyLang(); setName(); applyRadius(radius); stats();
+});
+addEventListener('hashchange', () => {
+  const l = location.hash === '#en' ? 'en' : location.hash === '#zh' ? 'zh' : null;
+  if (l && l !== lang) { lang = l; applyLang(); setName(); applyRadius(radius); stats(); }
+});
+sizeIn.addEventListener('input', syncSliders); strIn.addEventListener('input', syncSliders);
+$('undo').addEventListener('click', undo);
+$('spin').addEventListener('click', () => { spin = !spin; $('spin').classList.toggle('on', spin); });
+$('rand').addEventListener('click', () => generate(1 + Math.floor(Math.random() * 1e6), false));
+$('ocean').addEventListener('click', () => generate(1 + Math.floor(Math.random() * 1e6), true));
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && (e.target.type === 'text' || e.key.length > 1)) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  const t = { 1: 'mountain', 2: 'river', 3: 'flat', 4: 'sink', 5: 'paint', 6: 'view' }[e.key];
+  if (t) setTool(t);
+  if (e.key === '[' || e.key === ']') { sizeIn.value = +sizeIn.value + (e.key === ']' ? 40 : -40); syncSliders(); }
+  if (e.code === 'Space') { spaceDown = true; e.preventDefault(); }
+});
+addEventListener('keyup', e => { if (e.code === 'Space') spaceDown = false; });
+
+// ---------- stats ----------
+function stats() {
+  let land = 0, riv = 0, peak = -9;
+  for (let i = 0; i < V; i++) { const h = H[i]; if (h > 0) { land++; if (W[i] > 0.5) riv++; } if (h > peak) peak = h; }
+  $('sLand').textContent = Math.round(land / V * 100) + '%';
+  $('sPeak').textContent = peak > 0 ? Math.round(peak * 4500).toLocaleString() + ' ' + T().m : T().none;
+  $('sRiver').textContent = (riv / V * 100).toFixed(1) + '%';
+}
+
+// ---------- save across reloads ----------
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+window.claude?.hot?.snapshot(() => {
+  const h = new Int16Array(V), w = new Uint8Array(V), a = new Uint8Array(V), pp = new Uint8Array(V * 3);
+  for (let i = 0; i < V; i++) { h[i] = Math.round(H[i] * 16000); w[i] = Math.round(W[i] * 255); a[i] = Math.round(A[i] * 255); }
+  for (let i = 0; i < V * 3; i++) pp[i] = Math.round(P[i] * 255);
+  const q = planet.quaternion;
+  return { seed, name: $('pname').textContent, h: b64(new Uint8Array(h.buffer)), w: b64(w), a: b64(a), p: b64(pp), clouds: cloudsOn, tool, style, km: +sizeIn.value, str, spin, radius, q: [q.x, q.y, q.z, q.w], z: camera.position.z };
+});
+
+// ---------- loop ----------
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize);
+const clock = new THREE.Clock();
+let statT = 0;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame() {
+  const dt = Math.min(0.05, clock.getDelta());
+  if (mode === 'paint' && cur) { paint(last, cur, dt); last = cur; }
+  idleT += dt;
+  if (spin && !mode && !reduce) planet.rotateY(dt * 0.08);
+  if (!reduce) { puffs.rotation.y += dt * 0.025; wisps.rotation.y += dt * 0.012; }
+  if (dirty) { rebuild(); dirty = false; if (hover && mode !== 'rotate') showRing(hover); }
+  statT += dt;
+  if (statsDirty && statT > 0.4) { stats(); statsDirty = false; statT = 0; }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function start(d) {
+  d = d || {};
+  if (d.radius) { radIn.value = d.radius; applyRadius(d.radius); } else applyRadius(+radIn.value);
+  if (d.h && d.w) {
+    try {
+      const h = new Int16Array(unb64(d.h).buffer), w = unb64(d.w);
+      if (h.length !== V || w.length !== V) throw 0;
+      seed = d.seed | 0; details(seed);
+      for (let i = 0; i < V; i++) { H[i] = h[i] / 16000; W[i] = w[i] / 255; }
+      if (d.a && d.p) { const a = unb64(d.a), pp = unb64(d.p); if (a.length === V && pp.length === V * 3) { for (let i = 0; i < V; i++) A[i] = a[i] / 255; for (let i = 0; i < V * 3; i++) P[i] = pp[i] / 255; } }
+      setName();
+      dirty = statsDirty = true;
+    } catch (e) { generate(1 + Math.floor(Math.random() * 1e6), false); }
+  } else generate(1 + Math.floor(Math.random() * 1e6), false);
+  if (d.km) sizeIn.value = d.km;
+  if (d.str) strIn.value = d.str;
+  if (d.tool) setTool(d.tool);
+  let st = d.style; if (!st) try { st = localStorage.getItem('planet-style'); } catch (e) {}
+  if (d.clouds === false) cloudsOn = false;
+  setStyle(st === 'cute' ? 'cute' : 'real');
+  if (d.spin) { spin = true; $('spin').classList.add('on'); }
+  if (d.q) planet.quaternion.set(...d.q);
+  if (d.z) camZ(d.z);
+  syncSliders(); resize(); frame();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
