@@ -73,7 +73,7 @@ body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
 .err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px}
 @media(max-width:760px){
  h1{font-size:26px}.top{top:12px;left:14px}.top .lang{display:none}#lang2{display:block;grid-column:1/-1}
- .tr{top:12px;right:10px;gap:6px}.ibtn{width:42px;height:42px}.pillrow{bottom:84px}.stat{padding:4px 9px}.stat strong{font-size:15px}
+ .tr{top:12px;right:10px;gap:6px}.ibtn{width:42px;height:42px}.pillrow{bottom:84px;gap:5px}.pillrow .pill{padding:0 12px;font-size:13px}.stat{padding:4px 9px}.stat strong{font-size:15px}
  .panel{top:auto;right:10px;left:10px;bottom:112px;width:auto;padding:10px 12px;gap:8px;grid-template-columns:1fr 1fr}
  .panel .row,.panel .wide,.panel .seg,.panel .paint{grid-column:1/-1}.sv{height:90px}.panel{max-height:min(58dvh,calc(100dvh - 200px));overflow-y:auto}.hint{display:none}
  .dock{bottom:10px;left:8px;right:8px;transform:none;gap:2px;padding:5px}
@@ -103,7 +103,7 @@ body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
  <svg class="x" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
 </button>
 </div>
-<div class="pillrow" id="pillrow"><button class="ibtn turn" id="turnL" aria-label="Turn left" title="Turn left"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button><button class="pill" id="pill"></button><button class="ibtn turn" id="turnR" aria-label="Turn right" title="Turn right"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button></div>
+<div class="pillrow" id="pillrow"><button class="ibtn turn" id="tiltLow" aria-label="Lower the view" title="Lower the view (look from the side)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><circle cx="4.5" cy="14.5" r="2"/><path d="M7 14l13-2.5"/><path d="m16.5 9.5 3.5 2-2.5 3"/></svg></button><button class="ibtn turn" id="turnL" aria-label="Turn left" title="Turn left"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button><button class="pill" id="pill"></button><button class="ibtn turn" id="turnR" aria-label="Turn right" title="Turn right"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button><button class="ibtn turn" id="tiltHigh" aria-label="Raise the view" title="Raise the view (look from above)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><circle cx="6" cy="5" r="2"/><path d="M7.5 7l7 10"/><path d="m11 17.5 3.5-.5.5-3.5"/></svg></button></div>
 <aside class="panel" id="panel">
  <div class="seg"><button class="btn" id="stReal" data-i="sReal">Realistic</button><button class="btn" id="stCute" data-i="sCute">Cute</button></div>
  <label class="wide">
@@ -177,12 +177,12 @@ var dropReady = false;
 const I18N = {
   zh: { title: '星球塑造', cur: '当前星球', land: '陆地', peak: '最高峰', river: '河流', rad: '星球半径', bsize: '笔刷大小', str: '力度',
     undo: '撤销', spin: '自转', rand: '随机星球', ocean: '海洋星球', t0: '陆地', flyHint: '点星球上的一个地方飞过去 · 点这里取消', back: '↑ 返回太空', t1: '高山', t2: '河流', t3: '平原', t4: '下沉', t5: '旋转', t6: '上色', t7: '橡皮', sReal: '写实', sCute: '可爱', clouds: '云朵', color: '颜色（× 是橡皮）',
-    hint: '在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放 · 手机：单指涂抹，双指旋转缩放<br>快捷键 1–8 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转 · 定位按钮：飞到地面附近看看 · 橡皮：擦掉上一笔的一部分',
+    hint: '在星球上按住拖动涂抹 · 右键或在太空处拖动旋转 · 滚轮缩放 · 手机：单指涂抹，双指旋转缩放<br>快捷键 1–8 切换笔刷 · [ ] 调大小 · ⌘/Ctrl+Z 撤销 · 按住空格旋转 · 定位按钮：飞到地面附近，用底部按钮或右键拖动转视角、放低视角 · 橡皮：擦掉上一笔的一部分',
     km: '公里', m: '米', none: '无', kinds: ['矮行星', '卫星级', '类火星', '类地行星', '超级地球'], other: 'EN',
     err: '你的浏览器不支持 WebGL，无法显示 3D 星球。', syl: ['卡', '洛', '维', '塔', '瑞', '诺', '赛', '恩', '亚', '兰', '弥', '索'], sep: '' },
   en: { title: 'Planet Shaper', cur: 'Planet', land: 'Land', peak: 'Highest peak', river: 'Rivers', rad: 'Planet radius', bsize: 'Brush size', str: 'Strength',
     undo: 'Undo', spin: 'Spin', rand: 'Random', ocean: 'Ocean world', t0: 'Land', flyHint: 'Tap a spot on the planet to fly there · tap here to cancel', back: '↑ Back to orbit', t1: 'Mountain', t2: 'River', t3: 'Flatten', t4: 'Sink', t5: 'Rotate', t6: 'Paint', t7: 'Erase', sReal: 'Realistic', sCute: 'Cute', clouds: 'Clouds', color: 'Color (× erases)',
-    hint: 'Drag on the planet to paint · Right-drag or drag in space to rotate · Scroll to zoom · Phone: one finger draws, two fingers turn and zoom<br>Keys 1–8 pick a brush · [ ] size · ⌘/Ctrl+Z undo · Hold Space to rotate · Pin button: fly down to a spot · Erase: brush away part of your last stroke',
+    hint: 'Drag on the planet to paint · Right-drag or drag in space to rotate · Scroll to zoom · Phone: one finger draws, two fingers turn and zoom<br>Keys 1–8 pick a brush · [ ] size · ⌘/Ctrl+Z undo · Hold Space to rotate · Pin button: fly down to a spot, then turn and lower the view with the buttons or right-drag · Erase: brush away part of your last stroke',
     km: 'km', m: 'm', none: 'none', kinds: ['Dwarf planet', 'Moon-sized', 'Mars-like', 'Earth-like', 'Super-Earth'], other: '中文',
     err: 'Your browser does not support WebGL, so the 3D planet cannot be shown.', syl: ['Ka', 'lo', 'vi', 'ta', 'ri', 'no', 'se', 'en', 'ya', 'ran', 'mi', 'so'], sep: '' }
 };
@@ -631,8 +631,8 @@ const cv = $('cv'), pts = new Map();
 let pinchA = 0, mode = null, last = null, cur = null, hover = null, lx = 0, ly = 0, pinchD = 0, spaceDown = false, spin = false, idleT = 0;
 let orbitZ = 3.6, drop = 0, dropD = 0.32, dropR = 1, flyPick = false, anim = null;
 // view turning while dropped in: switched off for now (set to true to bring it back)
-const TURN_VIEW = false;
-let tilt = 0.85, yaw = 0, yawTo = null;
+const TURN_VIEW = true;
+let tilt = 0.85, yaw = 0, yawTo = null, tiltTo = null;
 const look = new THREE.Vector3(), tmpP = new THREE.Vector3(), tmpL = new THREE.Vector3(), ZW = new THREE.Vector3(0, 0, 1);
 const camZ = z => { orbitZ = Math.max(ps * 1.55, Math.min(14, z)); };
 function zoomBy(f) { if (anim) return; if (drop) dropD = Math.max(0.05, Math.min(0.7, dropD * f)); else camZ(orbitZ * f); }
@@ -656,6 +656,7 @@ function updateCam(dt) {
     const want = (1 + Math.max(0, heightAt(lp.x, lp.y, lp.z)) * SCALE) * ps;
     if (!anim) dropR += (want - dropR) * Math.min(1, dt * 4);
   }
+  if (tiltTo !== null) { const dT = tiltTo - tilt; tilt += dT * Math.min(1, dt * 8); if (Math.abs(dT) < 0.002) { tilt = tiltTo; tiltTo = null; } }
   if (yawTo !== null) { const dY = yawTo - yaw; yaw += dY * Math.min(1, dt * 8); if (Math.abs(dY) < 0.002) { yaw = yawTo; yawTo = null; } }
   let upMix = drop ? 1 : 0;
   if (anim) {
@@ -720,7 +721,7 @@ cv.addEventListener('pointerdown', e => {
   if (anim) { mode = null; return; }
   const hit = pick(lx, ly);
   if (flyPick) { mode = null; if (hit) flyTo(hit); else { flyPick = false; setDropUI(); } return; }
-  if (TURN_VIEW && drop && e.button === 2) { mode = 'turn'; yawTo = null; cv.style.cursor = 'grabbing'; }
+  if (TURN_VIEW && drop && e.button === 2) { mode = 'turn'; yawTo = tiltTo = null; cv.style.cursor = 'grabbing'; }
   else if (e.button === 2 || tool === 'view' || spaceDown || !hit) { mode = 'rotate'; cv.style.cursor = 'grabbing'; }
   else { mode = 'paint'; pushUndo(tool === 'erase'); H0 = undoStack[undoStack.length - 1][0]; eraseBase = tool === 'erase' ? findEraseBase() : null; last = cur = hit; paint(hit, hit, 1 / 60); }
 });
@@ -769,6 +770,8 @@ let cloudsOn = true;
 function updateClouds() { wisps.visible = cloudsOn && !drop && style === 'real'; puffs.visible = cloudsOn && !drop && style === 'cute'; $('cloud').classList.toggle('on', cloudsOn); $('cloud').setAttribute('aria-pressed', cloudsOn); }
 $('cloud').addEventListener('click', () => { cloudsOn = !cloudsOn; updateClouds(); });
 $('fly').addEventListener('click', () => { if (anim) return; if (drop) flyOut(); else { flyPick = !flyPick; setDropUI(); } });
+$('tiltLow').addEventListener('click', () => { tiltTo = Math.min(1.3, (tiltTo ?? tilt) + 0.2); });
+$('tiltHigh').addEventListener('click', () => { tiltTo = Math.max(0.15, (tiltTo ?? tilt) - 0.2); });
 $('turnL').addEventListener('click', () => { yawTo = (yawTo ?? yaw) + Math.PI / 4; });
 $('turnR').addEventListener('click', () => { yawTo = (yawTo ?? yaw) - Math.PI / 4; });
 $('pill').addEventListener('click', () => { if (anim) return; if (drop) flyOut(); else { flyPick = false; setDropUI(); } });
