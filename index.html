@@ -35,7 +35,12 @@ h1{margin:0;font:400 44px/1.05 "ZCOOL QingKe HuangYou","Noto Sans SC",sans-serif
 .panel label output{color:var(--ink)}
 input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.row .btn{grid-column:span 2}.row .btn.half{grid-column:span 3}
-.panel{max-height:calc(100dvh - 36px);overflow-y:auto}body.painting .hint{display:none}
+.panel{top:78px;max-height:calc(100dvh - 96px);overflow-y:auto}
+#pbtn{position:fixed;top:18px;right:20px;z-index:5;width:48px;height:48px;border-radius:14px;background:var(--glass);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(12px)}
+#pbtn:hover{background:rgba(255,255,255,.12)}#pbtn:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+#pbtn .gear{display:none}body.pclosed #pbtn .gear{display:block}body.pclosed #pbtn .x{display:none}
+body.pclosed .panel{display:none}
+body.cute #pbtn{border-radius:20px}body.painting .hint{display:none}
 .paint{display:none;gap:8px;font-size:13px;color:var(--dim)}body.painting .paint{display:grid}
 .sw{display:flex;flex-wrap:wrap;gap:7px}
 .sw button,.sw label{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0;display:grid;place-items:center;color:var(--ink);background:transparent;position:relative;overflow:hidden}
@@ -63,9 +68,9 @@ body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
 @media(max-width:760px){
  h1{font-size:32px}.top{top:12px;left:14px}.stat{padding:4px 9px}.stat strong{font-size:15px}
  .panel{top:auto;right:10px;left:10px;bottom:112px;width:auto;padding:10px 12px;gap:8px;grid-template-columns:1fr 1fr}
- .panel .row,.panel .wide,.panel .seg,.panel .paint{grid-column:1/-1}.sv{height:90px}.panel{max-height:calc(100dvh - 130px);overflow-y:auto}.hint{display:none}
- .dock{bottom:10px;gap:2px;padding:5px;max-width:calc(100% - 20px)}
- .tool{width:auto;flex:1 1 0;padding:0 8px;min-height:64px;font-size:13px}.tool kbd{display:none}
+ .panel .row,.panel .wide,.panel .seg,.panel .paint{grid-column:1/-1}.sv{height:90px}.panel{max-height:min(58dvh,calc(100dvh - 200px));overflow-y:auto}#pbtn{top:12px;right:12px}.hint{display:none}
+ .dock{bottom:10px;left:8px;right:8px;transform:none;gap:2px;padding:5px}
+ .tool{width:auto;flex:1 1 0;padding:0 2px;min-height:62px;font-size:12px}.tool svg{width:26px;height:26px}.tool kbd{display:none}
 }
 </style>
 </head>
@@ -82,7 +87,11 @@ body.cute .tool[aria-pressed=true],body.cute .btn.sel{color:#3a0f28}
  </div>
 </header>
 
-<aside class="panel">
+<button id="pbtn" aria-label="Settings" aria-expanded="true" aria-controls="panel">
+ <svg class="gear" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+ <svg class="x" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+<aside class="panel" id="panel">
  <div class="seg"><button class="btn" id="stReal" data-i="sReal">Realistic</button><button class="btn" id="stCute" data-i="sCute">Cute</button></div>
  <label class="wide">
   <div><span data-i="rad">星球半径</span> <output id="oRad"></output></div>
@@ -568,14 +577,26 @@ function showRing(p) {
 // ---------- input ----------
 const cv = $('cv'), pts = new Map();
 let mode = null, last = null, cur = null, hover = null, lx = 0, ly = 0, pinchD = 0, spaceDown = false, spin = false, idleT = 0;
-const camZ = z => { camera.position.z = Math.max(ps * 1.55, Math.min(7, z)); };
+const camZ = z => { camera.position.z = Math.max(ps * 1.55, Math.min(14, z)); };
+const fitZ = () => 1.32 * ps / Math.tan(20 * Math.PI / 180) / Math.min(1, camera.aspect);
 function rotateBy(dx, dy) {
   const len = Math.hypot(dx, dy); if (!len) return;
   const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dy / len, dx / len, 0), len * 0.0042 * (camera.position.z - 0.9) / 2.7);
   planet.quaternion.premultiply(q);
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
+const mq = matchMedia('(max-width: 760px)');
+let pOpen = true;
+function setPanel(o, save) {
+  pOpen = o; document.body.classList.toggle('pclosed', !o); $('pbtn').setAttribute('aria-expanded', o);
+  if (save && !mq.matches) try { localStorage.setItem('planet-panel', o ? '1' : '0'); } catch (e) {}
+}
+{ let st = null; try { st = localStorage.getItem('planet-panel'); } catch (e) {}
+  setPanel(mq.matches ? false : st !== '0'); }
+$('pbtn').addEventListener('click', () => setPanel(!pOpen, true));
+mq.addEventListener?.('change', () => setPanel(!mq.matches));
 cv.addEventListener('pointerdown', e => {
+  if (mq.matches && pOpen) setPanel(false);
   cv.setPointerCapture(e.pointerId);
   pts.set(e.pointerId, [e.clientX, e.clientY]);
   idleT = 0;
@@ -780,8 +801,9 @@ function start(d) {
   setStyle(st === 'cute' ? 'cute' : 'real');
   if (d.spin) { spin = true; $('spin').classList.add('on'); }
   if (d.q) planet.quaternion.set(...d.q);
-  if (d.z) camZ(d.z);
-  syncSliders(); resize(); frame();
+  syncSliders(); resize();
+  camZ(d.z || fitZ());
+  frame();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
